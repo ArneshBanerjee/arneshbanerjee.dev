@@ -1,0 +1,1706 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Let&rsquo;s make GPT-2 in assembly &middot; Arnesh Banerjee</title>
+        <meta
+            name="description"
+            content="A simple walk through GPT-2 small in ARM64 assembly: no C, no libc calls, about 100 tokens per second on one M1 core, and the same output as PyTorch."
+        />
+        <link rel="canonical" href="https://arneshbanerjee.dev/blog/gpt2-in-assembly.html" />
+        <meta name="color-scheme" content="dark light" />
+        <meta name="theme-color" content="#0a0a0a" />
+
+        <!-- Open Graph -->
+        <meta property="og:type" content="article" />
+        <meta property="og:site_name" content="Arnesh Banerjee" />
+        <meta property="og:title" content="Let&rsquo;s make GPT-2 in assembly" />
+        <meta
+            property="og:description"
+            content="GPT-2 small in ARM64 assembly. No C, no libc calls, about 100 tokens per second on one M1 core, and the same output as PyTorch."
+        />
+        <meta property="og:url" content="https://arneshbanerjee.dev/blog/gpt2-in-assembly.html" />
+        <meta
+            property="og:image"
+            content="https://arneshbanerjee.dev/assets/cards/blog/gpt2-in-assembly.png"
+        />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Let&rsquo;s make GPT-2 in assembly" />
+
+        <!-- Twitter / X -->
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Let&rsquo;s make GPT-2 in assembly" />
+        <meta
+            name="twitter:description"
+            content="GPT-2 small in ARM64 assembly. No C, no libc calls, about 100 tokens per second on one M1 core, and the same output as PyTorch."
+        />
+        <meta
+            name="twitter:image"
+            content="https://arneshbanerjee.dev/assets/cards/blog/gpt2-in-assembly.png"
+        />
+
+        <script>
+            try {
+                var t = localStorage.getItem("theme");
+                if (t === "light") document.documentElement.setAttribute("data-theme", "light");
+            } catch (e) {}
+            try {
+                if (sessionStorage.getItem("seen")) document.documentElement.classList.add("no-intro");
+                else sessionStorage.setItem("seen", "1");
+            } catch (e) {}
+        </script>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&amp;family=Geist+Mono:wght@400..500&amp;display=swap" />
+        <link rel="icon" href="/favicon.ico?v=3" sizes="32x32" />
+        <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+        <link rel="stylesheet" href="/styles.css" />
+        <link rel="stylesheet" href="/fx.css" />
+        <style>
+            /* this post only: the hover chart (script in /blog.js) and the four
+               small labs (script at the end of this page) */
+            article figure.viz-fig {
+                position: relative;
+            }
+            .viz .viz-item {
+                outline: none;
+                cursor: default;
+                -webkit-tap-highlight-color: transparent;
+            }
+            .viz .viz-bar {
+                transition: opacity 0.15s ease;
+            }
+            .viz.has-active .viz-item:not(.is-active) .viz-bar {
+                opacity: 0.4;
+            }
+            .viz .viz-item:focus-visible .viz-bar {
+                stroke: var(--text);
+                stroke-width: 1.5;
+            }
+            .viz-tip {
+                position: absolute;
+                top: 0;
+                left: 0;
+                z-index: 5;
+                pointer-events: none;
+                max-width: 250px;
+                padding: 8px 11px;
+                border-radius: 10px;
+                background: var(--card);
+                border: 1px solid var(--hairline);
+                box-shadow: var(--shadow);
+                font-size: 0.78rem;
+                line-height: 1.35;
+                color: var(--text-dim);
+                opacity: 0;
+                transition: opacity 0.12s ease;
+            }
+            .viz-tip strong {
+                display: block;
+                color: var(--text);
+                font-size: 0.98rem;
+                font-weight: 600;
+            }
+            .viz-tip.show {
+                opacity: 1;
+            }
+
+            .prose figure video {
+                display: block;
+                width: 100%;
+                height: auto;
+                border-radius: 12px;
+                background: #1e1e2e;
+            }
+
+            .lab {
+                margin: 2.2em -16px;
+                padding: 18px;
+                border-radius: 12px;
+                background: var(--bg-2);
+                box-shadow: inset 0 0 0 1px var(--line);
+            }
+            .prose .lab > * + * {
+                margin-top: 14px;
+            }
+            .lab-title {
+                font: 400 12px/1 var(--mono);
+                color: var(--faint);
+            }
+            .lab-btns {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .lab .chip[aria-pressed="true"] {
+                background: var(--fg);
+                box-shadow: none;
+                color: var(--bg);
+            }
+            .lab .chip:disabled {
+                opacity: 0.4;
+                cursor: default;
+            }
+            .lab-note {
+                min-height: 1.5em;
+                font: 400 12.5px/1.55 var(--mono);
+                color: var(--muted);
+            }
+            .lab input[type="range"] {
+                width: 100%;
+                accent-color: var(--accent);
+            }
+            .lab label {
+                display: flex;
+                justify-content: space-between;
+                font: 400 13px/1.4 var(--mono);
+                color: var(--fg);
+            }
+
+            .bpe-pieces {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                min-height: 40px;
+            }
+            .bpe-piece {
+                padding: 9px 10px;
+                border-radius: 6px;
+                background: var(--bg-3);
+                font: 500 15px/1 var(--mono);
+                color: var(--fg);
+                white-space: pre;
+                transition:
+                    background-color 0.2s ease,
+                    color 0.2s ease;
+            }
+            .bpe-piece.is-new {
+                background: var(--accent);
+                color: var(--bg);
+            }
+
+            .lanes {
+                display: grid;
+                gap: 12px;
+            }
+            .lane-head {
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 6px;
+                font: 400 12.5px/1.4 var(--mono);
+                color: var(--muted);
+            }
+            .lane-head b {
+                font-weight: 500;
+                color: var(--fg);
+            }
+            .lane {
+                display: grid;
+                grid-template-columns: repeat(16, minmax(0, 1fr));
+                gap: 3px;
+            }
+            .lane span {
+                aspect-ratio: 1;
+                border-radius: 3px;
+                background: var(--bg-3);
+                transition: background-color 0.12s ease;
+            }
+            .lane span.on {
+                background: var(--accent);
+            }
+            .lane.neon span.on {
+                background: var(--green);
+            }
+
+            .exp-out {
+                display: grid;
+                grid-template-columns: max-content minmax(0, 1fr);
+                gap: 5px 16px;
+                margin: 0;
+                font: 400 13px/1.5 var(--mono);
+            }
+            .exp-out dt {
+                color: var(--muted);
+            }
+            .exp-out dd {
+                margin: 0;
+                color: var(--fg);
+                overflow-wrap: anywhere;
+            }
+            .exp-out .ex {
+                color: var(--shu);
+            }
+
+            .tbars {
+                display: grid;
+                gap: 6px;
+            }
+            .tbar-row {
+                display: grid;
+                grid-template-columns: 7.2em minmax(0, 1fr) 3.4em;
+                align-items: center;
+                gap: 10px;
+                font: 400 13px/1.3 var(--mono);
+                color: var(--fg-2);
+            }
+            .tbar-row .val {
+                text-align: right;
+                color: var(--muted);
+            }
+            .tbar {
+                height: 12px;
+                border-radius: 3px;
+                background: var(--accent);
+                transition: width 0.2s var(--ease-out);
+            }
+            .tbar-row.is-pick,
+            .tbar-row.is-pick .val {
+                color: var(--shu);
+            }
+            .tbar-row.is-pick .tbar {
+                background: var(--shu);
+            }
+            .t-out {
+                font: 400 14px/1.5 var(--mono);
+                color: var(--fg-2);
+            }
+            .t-out b {
+                font-weight: 500;
+                color: var(--shu);
+            }
+
+            @media (max-width: 640px) {
+                .lab,
+                .prose figure video {
+                    border-radius: 0;
+                }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .bpe-piece,
+                .lane span,
+                .tbar {
+                    transition: none;
+                }
+            }
+        </style>
+    </head>
+    <body data-slug="gpt2-in-assembly">
+        <div class="progress" aria-hidden="true"></div>
+        <div class="page">
+            <header class="top">
+                <a class="wordmark" href="/" aria-label="Arnesh Banerjee, home">arnesh</a>
+                <button class="theme-toggle" type="button" aria-label="Switch between light and dark">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.4" /><path class="disc" d="M8 1.75a6.25 6.25 0 0 1 0 12.5Z" fill="currentColor" /></svg>
+                </button>
+            </header>
+            <nav class="dock" aria-label="Site">
+                <span class="dock-glider" aria-hidden="true"></span>
+                <a href="/">Home</a>
+                <a href="/#writing" aria-current="page">Writing</a>
+                <a href="/guestbook.html">Guestbook</a>
+            </nav>
+
+            <main class="post">
+                <header class="post-head rise">
+                    <p class="post-kicker mono"><a href="/#writing">&larr; All writing</a></p>
+                    <h1 class="post-title">Let&rsquo;s make GPT-2 in assembly</h1>
+                    <p class="post-meta mono">
+                        <span>Nov 2026</span>
+                        <span class="sep" aria-hidden="true">/</span>
+                        <span>12 min read</span>
+                        <span hidden
+                            ><span class="sep" aria-hidden="true">/ </span
+                            ><span id="blog-views"></span
+                        ></span>
+                    </p>
+                </header>
+
+                <article class="prose rise" style="--i: 2">
+                    <div class="tldr">
+                        <p>
+                            <strong>TL;DR:</strong> GPT-2 small has 124 million parameters. In this
+                            post, we run it in about 1,800 lines of ARM64 assembly on an M1 Mac. The
+                            program calls no C code and no libc functions. It reads the original
+                            Hugging Face files directly, with no conversion step. It talks to the
+                            kernel directly, and it has its own tokenizer, matrix code and
+                            <code>exp()</code>. It makes about 100 tokens per second on one CPU
+                            core, and its output matches PyTorch token for token.
+                        </p>
+                        <p class="tldr-links">
+                            <a href="https://github.com/ArneshBanerjee/gpt2.s">Code</a>
+                            <a href="#demo">Demo</a>
+                        </p>
+                    </div>
+
+                    <figure id="demo">
+                        <video
+                            src="/assets/blog/gpt2-in-assembly/demo.mp4"
+                            poster="/assets/blog/gpt2-in-assembly/demo-poster.jpg"
+                            width="1280"
+                            height="720"
+                            controls
+                            muted
+                            playsinline
+                            preload="metadata"
+                        ></video>
+                        <figcaption>
+                            A real run. <code>nm -u</code> lists the functions that a program
+                            imports from libraries. Here the list is empty.
+                        </figcaption>
+                    </figure>
+
+                    <div class="divider" aria-hidden="true">* * *</div>
+
+                    <h2>What GPT-2 does</h2>
+                    <p>
+                        Before we write any code, we need the full list of jobs. GPT-2 makes text
+                        one token at a time. A token is a word or a part of a word. For each new
+                        token, the model does the same loop:
+                    </p>
+                    <figure>
+                        <svg
+                            viewBox="0 0 460 412"
+                            role="img"
+                            aria-labelledby="f1-title"
+                            style="
+                                width: 100%;
+                                max-width: 640px;
+                                display: block;
+                                margin: 0 auto;
+                                font-family: var(--sans);
+                            "
+                        >
+                            <title id="f1-title">
+                                The GPT-2 loop. Prompt text goes through the tokenizer, the
+                                embedding, 12 transformer blocks, a final LayerNorm and a score for
+                                each of 50,257 tokens. One token is picked and the loop repeats.
+                                Each block has LayerNorm, attention, an add, LayerNorm, an MLP and
+                                an add.
+                            </title>
+                            <defs>
+                                <marker
+                                    id="f1-arrow"
+                                    viewBox="0 0 10 10"
+                                    refX="9"
+                                    refY="5"
+                                    markerWidth="7"
+                                    markerHeight="7"
+                                    orient="auto-start-reverse"
+                                >
+                                    <path d="M0,0 L10,5 L0,10 z" style="fill: var(--text-faint)" />
+                                </marker>
+                            </defs>
+                            <rect
+                                x="0"
+                                y="0"
+                                width="460"
+                                height="412"
+                                rx="14"
+                                style="fill: var(--card)"
+                            />
+
+                            <g style="font-size: 12.5px">
+                                <rect
+                                    x="40"
+                                    y="20"
+                                    width="196"
+                                    height="32"
+                                    rx="8"
+                                    style="fill: none; stroke: var(--hairline)"
+                                />
+                                <text
+                                    x="138"
+                                    y="40.5"
+                                    text-anchor="middle"
+                                    style="fill: var(--text)"
+                                >
+                                    prompt text
+                                </text>
+                                <rect
+                                    x="40"
+                                    y="74"
+                                    width="196"
+                                    height="32"
+                                    rx="8"
+                                    style="fill: none; stroke: var(--hairline)"
+                                />
+                                <text
+                                    x="138"
+                                    y="94.5"
+                                    text-anchor="middle"
+                                    style="fill: var(--text)"
+                                >
+                                    tokenizer &rarr; token ids
+                                </text>
+                                <rect
+                                    x="40"
+                                    y="128"
+                                    width="196"
+                                    height="32"
+                                    rx="8"
+                                    style="fill: none; stroke: var(--hairline)"
+                                />
+                                <text
+                                    x="138"
+                                    y="148.5"
+                                    text-anchor="middle"
+                                    style="fill: var(--text)"
+                                >
+                                    embedding + position
+                                </text>
+                                <rect
+                                    x="40"
+                                    y="182"
+                                    width="196"
+                                    height="32"
+                                    rx="8"
+                                    style="fill: none; stroke: var(--link); stroke-width: 1.5"
+                                />
+                                <text
+                                    x="138"
+                                    y="202.5"
+                                    text-anchor="middle"
+                                    style="fill: var(--link); font-weight: 600"
+                                >
+                                    12 &times; transformer block
+                                </text>
+                                <rect
+                                    x="40"
+                                    y="236"
+                                    width="196"
+                                    height="32"
+                                    rx="8"
+                                    style="fill: none; stroke: var(--hairline)"
+                                />
+                                <text
+                                    x="138"
+                                    y="256.5"
+                                    text-anchor="middle"
+                                    style="fill: var(--text)"
+                                >
+                                    final LayerNorm
+                                </text>
+                                <rect
+                                    x="40"
+                                    y="290"
+                                    width="196"
+                                    height="32"
+                                    rx="8"
+                                    style="fill: none; stroke: var(--hairline)"
+                                />
+                                <text
+                                    x="138"
+                                    y="310.5"
+                                    text-anchor="middle"
+                                    style="fill: var(--text)"
+                                >
+                                    scores for 50,257 tokens
+                                </text>
+                                <rect
+                                    x="40"
+                                    y="344"
+                                    width="196"
+                                    height="32"
+                                    rx="8"
+                                    style="fill: none; stroke: var(--shu); stroke-width: 1.5"
+                                />
+                                <text
+                                    x="138"
+                                    y="364.5"
+                                    text-anchor="middle"
+                                    style="fill: var(--shu); font-weight: 600"
+                                >
+                                    pick the next token
+                                </text>
+                            </g>
+                            <g style="stroke: var(--text-faint); stroke-width: 1.2; fill: none">
+                                <line
+                                    x1="138"
+                                    y1="52"
+                                    x2="138"
+                                    y2="72"
+                                    marker-end="url(#f1-arrow)"
+                                />
+                                <line
+                                    x1="138"
+                                    y1="106"
+                                    x2="138"
+                                    y2="126"
+                                    marker-end="url(#f1-arrow)"
+                                />
+                                <line
+                                    x1="138"
+                                    y1="160"
+                                    x2="138"
+                                    y2="180"
+                                    marker-end="url(#f1-arrow)"
+                                />
+                                <line
+                                    x1="138"
+                                    y1="214"
+                                    x2="138"
+                                    y2="234"
+                                    marker-end="url(#f1-arrow)"
+                                />
+                                <line
+                                    x1="138"
+                                    y1="268"
+                                    x2="138"
+                                    y2="288"
+                                    marker-end="url(#f1-arrow)"
+                                />
+                                <line
+                                    x1="138"
+                                    y1="322"
+                                    x2="138"
+                                    y2="342"
+                                    marker-end="url(#f1-arrow)"
+                                />
+                                <path d="M40,360 H20 V144 H38" marker-end="url(#f1-arrow)" />
+                                <path d="M236,198 H262" style="stroke-dasharray: 3 3" />
+                            </g>
+                            <text
+                                x="13"
+                                y="252"
+                                transform="rotate(-90 13 252)"
+                                text-anchor="middle"
+                                style="fill: var(--text-faint); font-size: 11px"
+                            >
+                                repeat with the new token
+                            </text>
+
+                            <rect
+                                x="262"
+                                y="120"
+                                width="182"
+                                height="272"
+                                rx="10"
+                                style="fill: none; stroke: var(--hairline); stroke-dasharray: 4 4"
+                            />
+                            <text
+                                x="353"
+                                y="142"
+                                text-anchor="middle"
+                                style="fill: var(--text-dim); font-size: 11.5px"
+                            >
+                                inside one block
+                            </text>
+                            <g style="font-size: 12px">
+                                <rect
+                                    x="276"
+                                    y="156"
+                                    width="154"
+                                    height="28"
+                                    rx="6"
+                                    style="fill: var(--bg-3)"
+                                />
+                                <text
+                                    x="353"
+                                    y="174.5"
+                                    text-anchor="middle"
+                                    style="fill: var(--text)"
+                                >
+                                    LayerNorm
+                                </text>
+                                <rect
+                                    x="276"
+                                    y="194"
+                                    width="154"
+                                    height="28"
+                                    rx="6"
+                                    style="fill: var(--bg-3)"
+                                />
+                                <text
+                                    x="353"
+                                    y="212.5"
+                                    text-anchor="middle"
+                                    style="fill: var(--text)"
+                                >
+                                    attention, 12 heads
+                                </text>
+                                <rect
+                                    x="276"
+                                    y="232"
+                                    width="154"
+                                    height="28"
+                                    rx="6"
+                                    style="fill: none; stroke: var(--hairline)"
+                                />
+                                <text
+                                    x="353"
+                                    y="250.5"
+                                    text-anchor="middle"
+                                    style="fill: var(--text-dim)"
+                                >
+                                    + add back to x
+                                </text>
+                                <rect
+                                    x="276"
+                                    y="270"
+                                    width="154"
+                                    height="28"
+                                    rx="6"
+                                    style="fill: var(--bg-3)"
+                                />
+                                <text
+                                    x="353"
+                                    y="288.5"
+                                    text-anchor="middle"
+                                    style="fill: var(--text)"
+                                >
+                                    LayerNorm
+                                </text>
+                                <rect
+                                    x="276"
+                                    y="308"
+                                    width="154"
+                                    height="28"
+                                    rx="6"
+                                    style="fill: var(--bg-3)"
+                                />
+                                <text
+                                    x="353"
+                                    y="326.5"
+                                    text-anchor="middle"
+                                    style="fill: var(--text)"
+                                >
+                                    MLP 768 &rarr; 3072 &rarr; 768
+                                </text>
+                                <rect
+                                    x="276"
+                                    y="346"
+                                    width="154"
+                                    height="28"
+                                    rx="6"
+                                    style="fill: none; stroke: var(--hairline)"
+                                />
+                                <text
+                                    x="353"
+                                    y="364.5"
+                                    text-anchor="middle"
+                                    style="fill: var(--text-dim)"
+                                >
+                                    + add back to x
+                                </text>
+                            </g>
+                        </svg>
+                        <figcaption>
+                            One token goes through the loop. Inside the model, a token is a list of
+                            768 numbers, called <code>x</code> here. Each block reads
+                            <code>x</code>, computes a change, and adds the change back.
+                        </figcaption>
+                    </figure>
+                    <p>So the jobs are:</p>
+                    <ol>
+                        <li>Get 124 million weights into memory.</li>
+                        <li>Read and write without libc.</li>
+                        <li>Turn text into token ids.</li>
+                        <li>Multiply matrices quickly.</li>
+                        <li>
+                            Compute <code>exp</code>, square roots and GELU without a math library.
+                        </li>
+                        <li>Run attention over all earlier tokens.</li>
+                        <li>Pick a token from the scores.</li>
+                    </ol>
+                    <p>We take them in that order.</p>
+
+                    <div class="divider" aria-hidden="true">* * *</div>
+
+                    <h2>Step 1: weights</h2>
+                    <p>
+                        We use the files that Hugging Face publishes, as they are:
+                        <code>model.safetensors</code> for the weights, and
+                        <code>vocab.json</code> and <code>merges.txt</code> for the tokenizer.
+                        There is no conversion step. No Python runs before or during a run.
+                    </p>
+                    <p>
+                        A safetensors file is simple. The first 8 bytes give the length of a JSON
+                        header. The header lists every tensor by name, with its shape and its byte
+                        offset. The raw numbers come after the header. At startup, the assembly
+                        reads the header, finds the 148 tensors that it needs by name, and keeps a
+                        pointer to each one.
+                    </p>
+                    <figure>
+                        <svg
+                            class="viz"
+                            viewBox="0 0 640 132"
+                            role="group"
+                            aria-labelledby="f2-title"
+                            style="
+                                width: 100%;
+                                max-width: 640px;
+                                display: block;
+                                margin: 0 auto;
+                                font-family: var(--sans);
+                            "
+                        >
+                            <title id="f2-title">
+                                The weights that we use, 498 MB. Token embeddings take 154 MB, position
+                                embeddings take 3 MB, and each of the 12 blocks takes 28 MB.
+                            </title>
+                            <rect
+                                x="0"
+                                y="0"
+                                width="640"
+                                height="132"
+                                rx="14"
+                                style="fill: var(--card)"
+                            />
+                            <text x="20" y="32" style="fill: var(--text-faint); font-size: 11.5px">
+                                0 MB
+                            </text>
+                            <text
+                                x="620"
+                                y="32"
+                                text-anchor="end"
+                                style="fill: var(--text-faint); font-size: 11.5px"
+                            >
+                                498 MB
+                            </text>
+                            <g id="f2-bars"></g>
+                            <text
+                                x="113"
+                                y="106"
+                                text-anchor="middle"
+                                style="fill: var(--text-dim); font-size: 12px"
+                            >
+                                token embeddings
+                            </text>
+                            <text
+                                x="415"
+                                y="106"
+                                text-anchor="middle"
+                                style="fill: var(--text-dim); font-size: 12px"
+                            >
+                                12 transformer blocks
+                            </text>
+                        </svg>
+                        <figcaption>
+                            The weights that we use, by size. Hover over or tap a part to see its
+                            size. The file is 548 MB. The other 50 MB are attention masks that the
+                            code does not need, so it skips them. The token embeddings are used two
+                            times: at the start, and again at the end to score all 50,257 tokens.
+                        </figcaption>
+                    </figure>
+                    <p>
+                        We do not load this file. We ask the kernel to <strong>map</strong> it into
+                        memory with <code>mmap</code>. The file appears as one block of memory, and
+                        the kernel reads the parts from disk when the code first touches them.
+                    </p>
+                    <p>
+                        <strong>One problem.</strong> The checkpoint stores the large matrices as
+                        <code>[input][output]</code>. Our fastest kernel wants
+                        <code>[output][input]</code>. Then every output value is one dot product of
+                        one row of the matrix with <code>x</code>, and the CPU reads that row from
+                        start to end. A kernel for the checkpoint&rsquo;s own layout gave correct
+                        output, but it made only about 60 tokens per second. So at startup, the
+                        program copies the 48 large matrices one time, transposed, into memory
+                        that it gets from the kernel. This uses 340 MB of RAM. The full startup,
+                        with the tokenizer, takes about a tenth of a second.
+                    </p>
+
+                    <div class="divider" aria-hidden="true">* * *</div>
+
+                    <h2>Step 2: Talking to the kernel without libc</h2>
+                    <p>
+                        Normally, a program calls <code>open()</code> or <code>write()</code> in
+                        libc, and libc asks the kernel. We skip libc and ask the kernel directly. On
+                        macOS for ARM, a system call works like this:
+                    </p>
+                    <ol>
+                        <li>Put the arguments in registers <code>x0</code> to <code>x5</code>.</li>
+                        <li>Put the system call number in <code>x16</code>.</li>
+                        <li>Run <code>svc #0x80</code>. The CPU jumps into the kernel.</li>
+                        <li>
+                            The result comes back in <code>x0</code>. If it fails, the carry flag is
+                            set.
+                        </li>
+                    </ol>
+                    <p>This is how we print a token:</p>
+                    <pre><code class="nohighlight">mov     x0, #1          // file 1 is the terminal (stdout)
+                                // x1 = address of the bytes, x2 = length
+mov     x16, #4         // system call 4 is write
+svc     #0x80           // ask the kernel</code></pre>
+                    <p>The whole program uses five system calls:</p>
+                    <table>
+                        <tr>
+                            <th>Number</th>
+                            <th>Call</th>
+                            <th>Use</th>
+                        </tr>
+                        <tr>
+                            <td>5</td>
+                            <td><code>open</code></td>
+                            <td>open the three Hugging Face files</td>
+                        </tr>
+                        <tr>
+                            <td>199</td>
+                            <td><code>lseek</code></td>
+                            <td>find the size of each file</td>
+                        </tr>
+                        <tr>
+                            <td>197</td>
+                            <td><code>mmap</code></td>
+                            <td>map each file into memory, and get memory for the transposed matrices</td>
+                        </tr>
+                        <tr>
+                            <td>4</td>
+                            <td><code>write</code></td>
+                            <td>print tokens and numbers</td>
+                        </tr>
+                        <tr>
+                            <td>1</td>
+                            <td><code>exit</code></td>
+                            <td>stop</td>
+                        </tr>
+                    </table>
+                    <p>
+                        <strong>Memory without <code>malloc</code>.</strong> The program needs space
+                        for its working values and for a 75 MB cache (more about the cache in Step
+                        6), and for the tokenizer tables. We declare all of it as zero-filled
+                        sections in the binary. The loader gives us the memory when the program
+                        starts. The only memory that we ask for is the one block for the transposed
+                        matrices.
+                    </p>
+                    <p>
+                        <strong>One surprise.</strong> A fully static binary, with no libraries at
+                        all, is the purest form. But macOS on Apple Silicon stops such a program at
+                        launch with <code>SIGKILL</code>. So the binary must name
+                        <code>libSystem</code> for the loader. It imports no functions from it, and
+                        <code>nm -u</code> shows an empty list.
+                    </p>
+
+                    <div class="divider" aria-hidden="true">* * *</div>
+
+                    <h2>Step 3: Text to tokens</h2>
+                    <p>
+                        The model does not read letters. It reads token ids, from a vocabulary of
+                        50,257 pieces of text. GPT-2 uses <strong>byte-pair encoding</strong>
+                        (BPE) to split text into these pieces. It works in two parts.
+                    </p>
+                    <p>
+                        <strong>Part 1: split the text into chunks.</strong> GPT-2 uses a regular
+                        expression for this. We have no regex library, so we write its rules as
+                        plain branches. A chunk is one of these:
+                    </p>
+                    <ul>
+                        <li>
+                            an ending like <code>'s</code>, <code>'re</code> or <code>'ll</code>
+                        </li>
+                        <li>a run of letters, with one optional space in front</li>
+                        <li>a run of digits, with one optional space in front</li>
+                        <li>a run of other symbols, with one optional space in front</li>
+                        <li>a run of spaces</li>
+                    </ul>
+                    <p>
+                        <strong>Part 2: merge.</strong> Each chunk starts as single bytes. GPT-2 has
+                        a list of 50,000 merges, in order of rank. At each step, we find the two
+                        neighbours with the lowest rank and join them. We stop when no neighbours
+                        can join. Try it:
+                    </p>
+                    <div class="lab" id="bpe">
+                        <p class="lab-title">BPE merges, with GPT-2&rsquo;s real merge list</p>
+                        <div class="lab-btns" role="group" aria-label="Word" data-words></div>
+                        <div class="bpe-pieces" aria-live="polite"></div>
+                        <p class="lab-note"></p>
+                        <div class="lab-btns">
+                            <button class="chip" type="button" data-act="prev">&larr; Back</button>
+                            <button class="chip" type="button" data-act="next">
+                                Next merge &rarr;
+                            </button>
+                            <button class="chip" type="button" data-act="play">Play all</button>
+                        </div>
+                    </div>
+                    <p>
+                        <code>&#9251;</code> marks a space. GPT-2 keeps the space with the word
+                        after it, so &ldquo;&#9251;assembly&rdquo; is one token, number 10474. Some
+                        words do not join completely. &ldquo;&#9251;tokenizer&rdquo; ends as two
+                        tokens.
+                    </p>
+                    <p>
+                        At startup, the program reads <code>vocab.json</code> and
+                        <code>merges.txt</code> and builds all the tokenizer tables itself. It
+                        decodes the <code>\uXXXX</code> escapes in the JSON and the UTF-8 in the
+                        merge list. To find a pair&rsquo;s rank quickly, it builds a hash table
+                        with 131,072 slots. The key is the two token ids packed into one 32-bit
+                        number: <code>(a &lt;&lt; 16) | b</code>. We multiply the key by a large odd
+                        constant and keep the top 17 bits. That number is the slot. If the slot
+                        holds a different key, we try the next slot.
+                    </p>
+
+                    <div class="divider" aria-hidden="true">* * *</div>
+
+                    <h2>Step 4: The matrix-vector product</h2>
+                    <p>
+                        This one function does almost all of the work. For each token, GPT-2
+                        multiplies its 768 numbers by large weight matrices: about 124 million
+                        multiply-adds per token. Each output is one dot product:
+                    </p>
+                    <pre><code class="nohighlight">out[i] = w[i][0]*x[0] + w[i][1]*x[1] + ... + w[i][767]*x[767]</code></pre>
+                    <p>
+                        A normal instruction multiplies one pair of numbers. The M1 also has
+                        <strong>NEON</strong> registers that hold four floats each. One
+                        <code>fmla</code> instruction does four multiply-adds at the same time.
+                        Press run to compare:
+                    </p>
+                    <div class="lab" id="lanes">
+                        <p class="lab-title">a dot product of 16 numbers</p>
+                        <div class="lanes">
+                            <div>
+                                <div class="lane-head">
+                                    <span>one at a time</span
+                                    ><span>instructions: <b data-n="1">0</b></span>
+                                </div>
+                                <div class="lane" data-lane="1"></div>
+                            </div>
+                            <div>
+                                <div class="lane-head">
+                                    <span>NEON, four at a time</span
+                                    ><span>instructions: <b data-n="4">0</b></span>
+                                </div>
+                                <div class="lane neon" data-lane="4"></div>
+                            </div>
+                        </div>
+                        <div class="lab-btns">
+                            <button class="chip" type="button" data-act="run">Run</button>
+                        </div>
+                    </div>
+                    <p>
+                        The real loop goes further. Each pass loads 32 weights and 32 inputs and
+                        runs eight <code>fmla</code> instructions into eight separate totals. With
+                        eight totals, no instruction must wait for the result of the one before it.
+                        This is the core of the loop:
+                    </p>
+                    <pre><code class="nohighlight">loop:
+    ld1     {v4.4s-v7.4s}, [x2], #64      // load 16 weights
+    ld1     {v16.4s-v19.4s}, [x6], #64    // load 16 inputs
+    ld1     {v24.4s-v27.4s}, [x2], #64    // 16 more weights
+    ld1     {v28.4s-v31.4s}, [x6], #64    // 16 more inputs
+    fmla    v0.4s, v4.4s, v16.4s          // 4 multiply-adds
+    fmla    v1.4s, v5.4s, v17.4s          // 4 more
+    ...                                   // 8 fmla in total
+    subs    x7, x7, #32                   // 32 fewer to go
+    b.ne    loop</code></pre>
+                    <p>
+                        <strong>The real limit is memory.</strong> Each token reads all 498 MB of
+                        weights one time. At 100 tokens per second, that is about 50 GB of reads per
+                        second. That is close to the most that one M1 core can pull from memory. So
+                        after this point, a faster loop gives very little. The speed of memory sets
+                        the speed of the model.
+                    </p>
+
+                    <div class="divider" aria-hidden="true">* * *</div>
+
+                    <h2>Step 5: Math without a math library</h2>
+                    <p>
+                        We also need a few functions that C programs get from
+                        <code>libm</code>:
+                    </p>
+                    <ul>
+                        <li>
+                            <strong>Square root</strong> is easy. ARM has an instruction for it:
+                            <code>fsqrt</code>. LayerNorm uses it.
+                        </li>
+                        <li>
+                            <strong><code>exp(x)</code></strong> has no instruction. Softmax needs
+                            it, and so does GELU.
+                        </li>
+                        <li>
+                            <strong>GELU</strong> uses <code>tanh</code>, and we can write
+                            <code>tanh</code> with <code>exp</code>:
+                            <code>tanh(z) = 1 &minus; 2 / (e<sup>2z</sup> + 1)</code>.
+                        </li>
+                    </ul>
+                    <p>So everything depends on <code>exp</code>. We build it in three steps:</p>
+                    <ol>
+                        <li>
+                            Write <code>x = k&middot;ln&nbsp;2 + r</code>, where <code>k</code> is a
+                            whole number and <code>r</code> is small. Then
+                            <code>e<sup>x</sup> = 2<sup>k</sup> &middot; e<sup>r</sup></code
+                            >.
+                        </li>
+                        <li>
+                            <code>r</code> is always between &minus;0.35 and 0.35. For such a small
+                            number, a short polynomial gives <code>e<sup>r</sup></code> almost
+                            exactly: <code>1 + r + r&sup2;/2 + &hellip; + r&#8310;/720</code>.
+                        </li>
+                        <li>
+                            <code>2<sup>k</sup></code> needs no math at all. A float stores its
+                            power of two in 8 exponent bits. We write <code>k + 127</code> into
+                            those bits, and the result is exactly <code>2<sup>k</sup></code
+                            >.
+                        </li>
+                    </ol>
+                    <div class="lab" id="exp">
+                        <p class="lab-title">our exp() against the browser&rsquo;s Math.exp()</p>
+                        <label for="exp-x"><span>x</span><span data-x>1.00</span></label>
+                        <input id="exp-x" type="range" min="-20" max="20" step="0.01" value="1" />
+                        <dl class="exp-out">
+                            <dt>k</dt>
+                            <dd data-k></dd>
+                            <dt>r</dt>
+                            <dd data-r></dd>
+                            <dt>e<sup>r</sup></dt>
+                            <dd data-p></dd>
+                            <dt>2<sup>k</sup> bits</dt>
+                            <dd data-bits></dd>
+                            <dt>our exp</dt>
+                            <dd data-y></dd>
+                            <dt>Math.exp</dt>
+                            <dd data-ref></dd>
+                            <dt>error</dt>
+                            <dd data-err></dd>
+                        </dl>
+                    </div>
+                    <p>
+                        The bits in orange are the exponent field. Move the slider and watch
+                        <code>k</code> change them. The error stays below one part in ten million in
+                        most places, which is the precision of a 32-bit float.
+                    </p>
+
+                    <div class="divider" aria-hidden="true">* * *</div>
+
+                    <h2>Step 6: ATTENTION(with cache)</h2>
+                    <p>
+                        Attention lets each token look back at the tokens before it. For each of 12
+                        heads, the new token makes a <strong>query</strong> <code>q</code>. Every
+                        earlier token has a <strong>key</strong> <code>k</code> and a
+                        <strong>value</strong> <code>v</code>:
+                    </p>
+                    <ol>
+                        <li>Score each earlier token: <code>q &middot; k / 8</code>.</li>
+                        <li>Turn the scores into weights with softmax. The weights add up to 1.</li>
+                        <li>The output is the weighted sum of the values.</li>
+                    </ol>
+                    <figure>
+                        <svg
+                            viewBox="0 0 460 268"
+                            role="img"
+                            aria-labelledby="f3-title"
+                            style="
+                                width: 100%;
+                                max-width: 640px;
+                                display: block;
+                                margin: 0 auto;
+                                font-family: var(--sans);
+                            "
+                        >
+                            <title id="f3-title">
+                                The KV cache. Five tokens each have a cached key and value. The new
+                                token is the last row. Its query scores every key, softmax turns the
+                                scores into weights, and the output is the weighted sum of the
+                                values.
+                            </title>
+                            <rect
+                                x="0"
+                                y="0"
+                                width="460"
+                                height="268"
+                                rx="14"
+                                style="fill: var(--card)"
+                            />
+                            <g style="font-size: 11.5px; fill: var(--text-dim)">
+                                <text x="173" y="34" text-anchor="middle">keys (cached)</text>
+                                <text x="272" y="34" text-anchor="middle">weights</text>
+                                <text x="377" y="34" text-anchor="middle">values (cached)</text>
+                            </g>
+                            <g
+                                style="
+                                    font-family: var(--mono);
+                                    font-size: 11.5px;
+                                    fill: var(--text);
+                                "
+                            >
+                                <text x="20" y="64">The</text>
+                                <text x="20" y="96">best</text>
+                                <text x="20" y="128">programming</text>
+                                <text x="20" y="160">language</text>
+                                <text x="20" y="192" style="fill: var(--shu)">is &larr; new</text>
+                            </g>
+                            <g style="fill: var(--link); fill-opacity: 0.22">
+                                <rect x="118" y="48" width="110" height="22" rx="4" />
+                                <rect x="118" y="80" width="110" height="22" rx="4" />
+                                <rect x="118" y="112" width="110" height="22" rx="4" />
+                                <rect x="118" y="144" width="110" height="22" rx="4" />
+                                <rect x="322" y="48" width="110" height="22" rx="4" />
+                                <rect x="322" y="80" width="110" height="22" rx="4" />
+                                <rect x="322" y="112" width="110" height="22" rx="4" />
+                                <rect x="322" y="144" width="110" height="22" rx="4" />
+                            </g>
+                            <g style="fill: none; stroke: var(--shu); stroke-width: 1.5">
+                                <rect x="118" y="176" width="110" height="22" rx="4" />
+                                <rect x="322" y="176" width="110" height="22" rx="4" />
+                            </g>
+                            <g style="fill: var(--shu)">
+                                <rect x="244" y="53" width="7" height="12" rx="2" />
+                                <rect x="244" y="85" width="12" height="12" rx="2" />
+                                <rect x="244" y="117" width="42" height="12" rx="2" />
+                                <rect x="244" y="149" width="36" height="12" rx="2" />
+                                <rect x="244" y="181" width="24" height="12" rx="2" />
+                            </g>
+                            <g style="font-size: 11.5px; fill: var(--text-dim)">
+                                <text x="230" y="230" text-anchor="middle">
+                                    weights = softmax(q &middot; k / 8), with q from
+                                    &ldquo;is&rdquo;
+                                </text>
+                                <text x="230" y="250" text-anchor="middle">
+                                    output = sum of weight &times; value
+                                </text>
+                            </g>
+                        </svg>
+                        <figcaption>
+                            One attention head. The weights here are an example. Only the last row
+                            is new work. The rows above it come from the cache.
+                        </figcaption>
+                    </figure>
+                    <p>
+                        <strong>The cache.</strong> The keys and values of earlier tokens never
+                        change. So we compute them one time and keep them: 12 layers &times; 1,024
+                        positions &times; 768 numbers, for keys and for values. That is 75 MB, and
+                        it is the zero-filled memory from Step 2. Each new token adds one row and
+                        reads the rows before it.
+                    </p>
+                    <p>
+                        A head looks at 64 numbers. NEON has 32 registers of 4 floats, so the query
+                        of one head fits in 16 registers. It stays there while we score all earlier
+                        tokens.
+                    </p>
+
+                    <div class="divider" aria-hidden="true">* * *</div>
+
+                    <h2>Step 7: Pick the next token</h2>
+                    <p>
+                        At the end, the model gives one score for each of the 50,257 tokens. There
+                        are two common ways to choose:
+                    </p>
+                    <ul>
+                        <li>
+                            <strong>Greedy:</strong> take the highest score. The output is the same
+                            on every run.
+                        </li>
+                        <li>
+                            <strong>Sampling:</strong> divide the scores by a
+                            <strong>temperature</strong>, apply softmax, and draw at random. A low
+                            temperature makes safe choices. A high temperature makes surprising
+                            ones.
+                        </li>
+                    </ul>
+                    <div class="lab" id="temp">
+                        <p class="lab-title">
+                            real scores after &ldquo;The best programming language is&rdquo;
+                        </p>
+                        <label for="temp-t"><span>temperature</span><span data-t>1.00</span></label>
+                        <input id="temp-t" type="range" min="0.1" max="2" step="0.05" value="1" />
+                        <div class="tbars"></div>
+                        <div class="lab-btns">
+                            <button class="chip" type="button" data-act="sample">
+                                Sample a token
+                            </button>
+                        </div>
+                        <p class="t-out">The best programming language is <b>&hellip;</b></p>
+                    </div>
+                    <p>
+                        The bars show the 10 most likely tokens, scaled so that they add up to 100%.
+                        Look at the top two. The scores for &ldquo;Java&rdquo; and
+                        &ldquo;Python&rdquo; differ by only 0.00005. That is smaller than the
+                        rounding noise of 32-bit floats, so the order of the additions decides the
+                        winner. PyTorch&rsquo;s <code>generate()</code> and our assembly both pick
+                        Python.
+                    </p>
+                    <p>
+                        For random numbers we use <strong>xorshift64*</strong>: three shifts, three
+                        XORs and one multiply. The seed comes from <code>cntvct_el0</code>, the
+                        CPU&rsquo;s hardware timer. A program can read it directly, with no system
+                        call. We read the same timer to measure tokens per second.
+                    </p>
+
+                    <div class="divider" aria-hidden="true">* * *</div>
+
+                    <h2>Does it work?</h2>
+                    <p>
+                        A script compares the program with Hugging Face GPT-2 in PyTorch. Both use
+                        32-bit floats and greedy choice, so the token ids must be identical.
+                    </p>
+                    <table>
+                        <tr>
+                            <th>Test</th>
+                            <th>Cases</th>
+                            <th>Result</th>
+                        </tr>
+                        <tr>
+                            <td>
+                                Tokenizer: contractions, space runs, newlines, tabs, digits, symbols
+                            </td>
+                            <td>12 texts</td>
+                            <td><strong>all ids match</strong></td>
+                        </tr>
+                        <tr>
+                            <td>Generation, greedy</td>
+                            <td>4 prompts &times; 40 tokens</td>
+                            <td><strong>160 of 160 match</strong></td>
+                        </tr>
+                    </table>
+                    <p>And the speed, on one M1 core:</p>
+                    <table>
+                        <tr>
+                            <th>Program</th>
+                            <th>Tokens per second</th>
+                        </tr>
+                        <tr>
+                            <td>PyTorch on the CPU, same Mac</td>
+                            <td>40</td>
+                        </tr>
+                        <tr>
+                            <td>Our assembly</td>
+                            <td><strong>90 to 100</strong></td>
+                        </tr>
+                    </table>
+                    <p>
+                        The result is 1,834 lines of source and 6,324 bytes of machine code. The
+                        weights are nearly 80,000 times larger than the code that runs them.
+                    </p>
+
+                    <div class="divider" aria-hidden="true">* * *</div>
+
+                    <h2>Limits</h2>
+                    <ul>
+                        <li>
+                            <strong>macOS on Apple Silicon only.</strong> The system call numbers
+                            are specific to macOS.
+                        </li>
+                        <li>
+                            <strong>ASCII text is exact.</strong> For other text, the tokenizer
+                            treats every byte above 127 as a letter. This is usually right, but not
+                            always.
+                        </li>
+                        <li>
+                            <strong>One thread.</strong> More cores would help only a little,
+                            because memory is the limit.
+                        </li>
+                        <li><strong>1,024 tokens of context</strong>, the same as GPT-2.</li>
+                    </ul>
+
+                    <div class="divider" aria-hidden="true">* * *</div>
+
+                    <h2>Try it</h2>
+                    <p>You need an Apple Silicon Mac and the Xcode command line tools.</p>
+                    <pre><code class="nohighlight">git clone https://github.com/ArneshBanerjee/gpt2.s
+cd gpt2.s
+make weights      # download the 3 original files, about 550 MB
+make
+./gpt2 -n 100 "The meaning of life is"</code></pre>
+
+                    <div class="divider" aria-hidden="true">* * *</div>
+
+                    <h2>Credits</h2>
+                    <p>
+                        GPT-2 is the work of OpenAI. The weights come from the
+                        <a href="https://huggingface.co/openai-community/gpt2"
+                            >Hugging Face checkpoint</a
+                        >. The idea to run GPT-2 somewhere unusual came from Shubham Patil&rsquo;s
+                        <a href="https://shubhampatil.dev/blog/gpt2-css">GPT-2 in CSS</a>.
+                    </p>
+                    <ul>
+                        <li>
+                            Code:
+                            <a href="https://github.com/ArneshBanerjee/gpt2.s"
+                                >github.com/ArneshBanerjee/gpt2.s</a
+                            >
+                        </li>
+                    </ul>
+                    <p>
+                        The merge steps and the token scores in this post come from the real GPT-2
+                        vocabulary and model. The attention weights in the cache figure are an
+                        example.
+                    </p>
+                </article>
+
+                <section class="discuss" id="comments" aria-labelledby="h-comments">
+                    <div class="sec-head"><h2 id="h-comments">Comments</h2></div>
+                    <p>Sign in with GitHub, Google or Discord to leave a comment.</p>
+                    <div id="comments-thread">
+                        <div id="cm-auth"><p class="meta">Loading comments&hellip;</p></div>
+                        <form id="cm-form" hidden>
+                            <textarea
+                                id="cm-message"
+                                rows="3"
+                                maxlength="500"
+                                placeholder="Leave a comment (500 characters at most)"
+                                required
+                            ></textarea>
+                            <button type="submit" class="gb-btn gb-btn-primary">
+                                Post comment
+                            </button>
+                        </form>
+                        <div id="cm-entries"></div>
+                    </div>
+                </section>
+
+                <footer class="post-end">
+                    <a href="/">&larr; Arnesh Banerjee</a>
+                    <a href="/#writing">More writing</a>
+                </footer>
+            </main>
+        </div>
+
+        <script>
+            /* the four labs in this post, and the parts of the weight-file chart.
+               The chart's tooltips come from /blog.js, so this runs first. */
+            (function () {
+                var SVGNS = "http://www.w3.org/2000/svg";
+
+                /* weight file: one rect per part, scaled to 600 units */
+                var bars = document.getElementById("f2-bars");
+                var total = 124439808;
+                var parts = [
+                    [
+                        "154.4 MB",
+                        "Token embeddings: 50,257 tokens × 768 numbers",
+                        38597376,
+                        "var(--link)",
+                    ],
+                    [
+                        "3.1 MB",
+                        "Position embeddings: 1,024 positions × 768 numbers",
+                        786432,
+                        "var(--orange)",
+                    ],
+                ];
+                for (var b = 1; b <= 12; b++)
+                    parts.push([
+                        "28.4 MB",
+                        "Block " + b + ": attention 9.4 MB, MLP 18.9 MB, LayerNorms 12 KB",
+                        7087872,
+                        b % 2
+                            ? "var(--green)"
+                            : "color-mix(in srgb, var(--green) 60%, var(--card))",
+                    ]);
+                parts.push(["6 KB", "Final LayerNorm", 1536, "var(--shu)"]);
+                var x = 20;
+                parts.forEach(function (p) {
+                    var w = Math.max(2, (p[2] / total) * 600);
+                    var g = document.createElementNS(SVGNS, "g");
+                    g.setAttribute("class", "viz-item");
+                    g.setAttribute("tabindex", "0");
+                    g.setAttribute("data-v", p[0]);
+                    g.setAttribute("data-l", p[1]);
+                    g.setAttribute("aria-label", p[1] + ", " + p[0]);
+                    var r = document.createElementNS(SVGNS, "rect");
+                    r.setAttribute("class", "viz-bar");
+                    r.setAttribute("x", x.toFixed(2));
+                    r.setAttribute("y", "44");
+                    r.setAttribute("width", w.toFixed(2));
+                    r.setAttribute("height", "36");
+                    r.setAttribute("style", "fill: " + p[3]);
+                    g.appendChild(r);
+                    bars.appendChild(g);
+                    x += (p[2] / total) * 600;
+                });
+
+                /* BPE: real merge steps from GPT-2's vocab.json and merges.txt.
+                   Each step: [pieces, merge rank, index of the new piece] */
+                var BPE = {
+                    " assembly": [
+                        [[" ", "a", "s", "s", "e", "m", "b", "l", "y"], null, null],
+                        [[" a", "s", "s", "e", "m", "b", "l", "y"], 1, 0],
+                        [[" a", "s", "s", "e", "m", "b", "ly"], 50, 6],
+                        [[" a", "s", "se", "m", "b", "ly"], 69, 2],
+                        [[" as", "se", "m", "b", "ly"], 99, 0],
+                        [[" as", "se", "mb", "ly"], 1766, 2],
+                        [[" as", "semb", "ly"], 4172, 1],
+                        [[" as", "sembly"], 5741, 1],
+                        [[" assembly"], 10218, 0],
+                    ],
+                    " tokenizer": [
+                        [[" ", "t", "o", "k", "e", "n", "i", "z", "e", "r"], null, null],
+                        [[" t", "o", "k", "e", "n", "i", "z", "e", "r"], 0, 0],
+                        [[" t", "o", "k", "e", "n", "i", "z", "er"], 7, 7],
+                        [[" t", "o", "k", "en", "i", "z", "er"], 12, 3],
+                        [[" to", "k", "en", "i", "z", "er"], 28, 0],
+                        [[" to", "k", "en", "iz", "er"], 272, 3],
+                        [[" to", "ken", "iz", "er"], 3208, 1],
+                        [[" to", "ken", "izer"], 7253, 2],
+                        [[" token", "izer"], 10985, 0],
+                    ],
+                    " unbelievably": [
+                        [
+                            [" ", "u", "n", "b", "e", "l", "i", "e", "v", "a", "b", "l", "y"],
+                            null,
+                            null,
+                        ],
+                        [[" ", "u", "n", "b", "e", "l", "i", "e", "v", "a", "b", "ly"], 50, 11],
+                        [[" u", "n", "b", "e", "l", "i", "e", "v", "a", "b", "ly"], 78, 0],
+                        [[" u", "n", "b", "e", "l", "i", "e", "v", "ab", "ly"], 141, 8],
+                        [[" u", "n", "b", "el", "i", "e", "v", "ab", "ly"], 161, 3],
+                        [[" u", "n", "b", "el", "ie", "v", "ab", "ly"], 238, 4],
+                        [[" un", "b", "el", "ie", "v", "ab", "ly"], 299, 0],
+                        [[" un", "b", "el", "ie", "v", "ably"], 1090, 5],
+                        [[" un", "bel", "ie", "v", "ably"], 6411, 1],
+                        [[" un", "bel", "iev", "ably"], 10947, 2],
+                        [[" unbel", "iev", "ably"], 17235, 0],
+                        [[" unbeliev", "ably"], 20298, 0],
+                        [[" unbelievably"], 48687, 0],
+                    ],
+                    Hello: [
+                        [["H", "e", "l", "l", "o"], null, null],
+                        [["H", "e", "ll", "o"], 41, 2],
+                        [["H", "ell", "o"], 439, 1],
+                        [["H", "ello"], 10853, 1],
+                        [["Hello"], 15240, 0],
+                    ],
+                    " GPT": [
+                        [[" ", "G", "P", "T"], null, null],
+                        [[" G", "P", "T"], 146, 0],
+                        [[" G", "PT"], 11315, 1],
+                    ],
+                };
+                var bpe = document.getElementById("bpe");
+                var wordsBox = bpe.querySelector("[data-words]");
+                var piecesBox = bpe.querySelector(".bpe-pieces");
+                var note = bpe.querySelector(".lab-note");
+                var prevB = bpe.querySelector('[data-act="prev"]');
+                var nextB = bpe.querySelector('[data-act="next"]');
+                var playB = bpe.querySelector('[data-act="play"]');
+                var word = " assembly",
+                    step = 0,
+                    timer = null;
+                function vis(s) {
+                    return s.replace(/ /g, "␣");
+                }
+                function stopPlay() {
+                    clearInterval(timer);
+                    timer = null;
+                    playB.textContent = "Play all";
+                }
+                function renderBpe() {
+                    var steps = BPE[word],
+                        st = steps[step],
+                        last = steps.length - 1;
+                    piecesBox.innerHTML = "";
+                    st[0].forEach(function (p, j) {
+                        var s = document.createElement("span");
+                        s.className = "bpe-piece" + (step > 0 && j === st[2] ? " is-new" : "");
+                        s.textContent = vis(p);
+                        piecesBox.appendChild(s);
+                    });
+                    var text;
+                    if (step === 0) text = st[0].length + " bytes. " + last + " merges to go.";
+                    else {
+                        var before = steps[step - 1][0];
+                        text =
+                            "merge rank " +
+                            st[1].toLocaleString("en-US") +
+                            ": " +
+                            vis(before[st[2]]) +
+                            " + " +
+                            vis(before[st[2] + 1]) +
+                            " → " +
+                            vis(st[0][st[2]]);
+                    }
+                    if (step === last)
+                        text +=
+                            " Done: " + st[0].length + (st[0].length > 1 ? " tokens." : " token.");
+                    note.textContent = text;
+                    prevB.disabled = step === 0;
+                    nextB.disabled = step === last;
+                }
+                Object.keys(BPE).forEach(function (w) {
+                    var c = document.createElement("button");
+                    c.type = "button";
+                    c.className = "chip";
+                    c.textContent = vis(w);
+                    c.setAttribute("aria-pressed", w === word ? "true" : "false");
+                    c.addEventListener("click", function () {
+                        stopPlay();
+                        word = w;
+                        step = 0;
+                        wordsBox.querySelectorAll(".chip").forEach(function (o) {
+                            o.setAttribute("aria-pressed", o === c ? "true" : "false");
+                        });
+                        renderBpe();
+                    });
+                    wordsBox.appendChild(c);
+                });
+                prevB.addEventListener("click", function () {
+                    stopPlay();
+                    if (step > 0) step--;
+                    renderBpe();
+                });
+                nextB.addEventListener("click", function () {
+                    stopPlay();
+                    if (step < BPE[word].length - 1) step++;
+                    renderBpe();
+                });
+                playB.addEventListener("click", function () {
+                    if (timer) {
+                        stopPlay();
+                        return;
+                    }
+                    if (step === BPE[word].length - 1) step = 0;
+                    renderBpe();
+                    playB.textContent = "Pause";
+                    timer = setInterval(function () {
+                        if (step >= BPE[word].length - 1) {
+                            stopPlay();
+                            return;
+                        }
+                        step++;
+                        renderBpe();
+                    }, 700);
+                });
+                renderBpe();
+
+                /* scalar against NEON: one tick is one instruction in each lane */
+                var lanes = document.getElementById("lanes");
+                var cells = {};
+                lanes.querySelectorAll("[data-lane]").forEach(function (lane) {
+                    var n = lane.getAttribute("data-lane");
+                    cells[n] = [];
+                    for (var i = 0; i < 16; i++) {
+                        var s = document.createElement("span");
+                        lane.appendChild(s);
+                        cells[n].push(s);
+                    }
+                });
+                var runB = lanes.querySelector('[data-act="run"]');
+                var laneTimer = null;
+                runB.addEventListener("click", function () {
+                    clearInterval(laneTimer);
+                    var done = { 1: 0, 4: 0 },
+                        count = { 1: 0, 4: 0 };
+                    ["1", "4"].forEach(function (n) {
+                        cells[n].forEach(function (c) {
+                            c.classList.remove("on");
+                        });
+                        lanes.querySelector('[data-n="' + n + '"]').textContent = "0";
+                    });
+                    laneTimer = setInterval(function () {
+                        var busy = false;
+                        [1, 4].forEach(function (n) {
+                            if (done[n] >= 16) return;
+                            for (var i = 0; i < n; i++) cells[n][done[n] + i].classList.add("on");
+                            done[n] += n;
+                            count[n]++;
+                            lanes.querySelector('[data-n="' + n + '"]').textContent = count[n];
+                            busy = true;
+                        });
+                        if (!busy || done[1] >= 16) clearInterval(laneTimer);
+                    }, 160);
+                });
+
+                /* exp(): the same steps as math.s, in 32-bit floats */
+                var f = Math.fround;
+                var L2E = f(1.4426950408889634),
+                    HI = f(0.693145751953125),
+                    LO = f(1.428606765330187e-6);
+                var C = [1 / 720, 1 / 120, 1 / 24, 1 / 6, 0.5, 1, 1].map(f);
+                var expBox = document.getElementById("exp");
+                var slider = document.getElementById("exp-x");
+                function out(name) {
+                    return expBox.querySelector("[data-" + name + "]");
+                }
+                function num(v) {
+                    if (v === 0) return "0";
+                    var a = Math.abs(v);
+                    return a >= 1e6 || a < 1e-4 ? v.toExponential(6) : v.toPrecision(7);
+                }
+                function renderExp() {
+                    var x0 = parseFloat(slider.value);
+                    var x = f(Math.min(88, Math.max(-87, x0)));
+                    var k = Math.round(f(x * L2E));
+                    var r = f(f(x - f(k * HI)) - f(k * LO));
+                    var p = C[0];
+                    for (var j = 1; j < C.length; j++) p = f(f(p * r) + C[j]);
+                    var y = f(p * Math.pow(2, k));
+                    var ref = Math.exp(x0);
+                    var e = (k + 127).toString(2);
+                    while (e.length < 8) e = "0" + e;
+                    out("x").textContent = x0.toFixed(2);
+                    out("k").textContent = k;
+                    out("r").textContent = r.toFixed(6);
+                    out("p").textContent = num(p);
+                    out("bits").innerHTML = '0 <span class="ex">' + e + "</span> " + "0".repeat(23);
+                    out("y").textContent = num(y);
+                    out("ref").textContent = num(ref);
+                    out("err").textContent = (Math.abs(y - ref) / ref).toExponential(1);
+                }
+                slider.addEventListener("input", renderExp);
+                renderExp();
+
+                /* temperature: real logit gaps from GPT-2, top 10 renormalised */
+                var cands = [
+                    [" Java", 0],
+                    [" Python", -0.00005],
+                    [" the", -0.0703],
+                    [" a", -0.3506],
+                    [" not", -0.3639],
+                    [" C", -0.7897],
+                    [" one", -0.8306],
+                    [" JavaScript", -0.9854],
+                    [" Haskell", -1.0844],
+                    [" probably", -1.1218],
+                ];
+                var tBox = document.getElementById("temp");
+                var tSlider = document.getElementById("temp-t");
+                var tBars = tBox.querySelector(".tbars");
+                var tOut = tBox.querySelector(".t-out b");
+                var rows = cands.map(function (c) {
+                    var row = document.createElement("div");
+                    row.className = "tbar-row";
+                    row.innerHTML =
+                        '<span></span><span><div class="tbar"></div></span><span class="val"></span>';
+                    row.firstChild.textContent = c[0].trim();
+                    tBars.appendChild(row);
+                    return row;
+                });
+                var probs = [];
+                function renderTemp() {
+                    var t = parseFloat(tSlider.value);
+                    tBox.querySelector("[data-t]").textContent = t.toFixed(2);
+                    var ex = cands.map(function (c) {
+                        return Math.exp(c[1] / t);
+                    });
+                    var sum = ex.reduce(function (a, b) {
+                        return a + b;
+                    }, 0);
+                    probs = ex.map(function (v) {
+                        return v / sum;
+                    });
+                    var max = Math.max.apply(null, probs);
+                    rows.forEach(function (row, i) {
+                        row.querySelector(".tbar").style.width =
+                            ((probs[i] / max) * 100).toFixed(1) + "%";
+                        row.querySelector(".val").textContent = (probs[i] * 100).toFixed(1) + "%";
+                    });
+                }
+                tSlider.addEventListener("input", renderTemp);
+                tBox.querySelector('[data-act="sample"]').addEventListener("click", function () {
+                    var u = Math.random(),
+                        acc = 0,
+                        pick = probs.length - 1;
+                    for (var i = 0; i < probs.length; i++) {
+                        acc += probs[i];
+                        if (acc > u) {
+                            pick = i;
+                            break;
+                        }
+                    }
+                    rows.forEach(function (row, i) {
+                        row.classList.toggle("is-pick", i === pick);
+                    });
+                    tOut.textContent = cands[pick][0].trim();
+                });
+                renderTemp();
+            })();
+        </script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+        <script defer src="/site.js"></script>
+        <script defer src="/blog.js"></script>
+        <script defer src="/fx.js"></script>
+    </body>
+</html>

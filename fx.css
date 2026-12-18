@@ -1,0 +1,408 @@
+/* ==========================================================================
+   Effects
+   A layer over styles.css. Everything here waits for fx.js to put the "fx"
+   class on <html>, so a page without scripts, or a visitor who asks for
+   less motion, gets the plain site.
+   ========================================================================== */
+
+/* ---------- name ---------- */
+
+/* Each letter arrives on its own, out of a blur, then waves when hovered. */
+.fx .name .ch {
+    display: inline-block;
+    white-space: pre;
+    transition: transform 500ms var(--ease-out), color 300ms ease;
+    transition-delay: calc(var(--n) * 18ms);
+}
+
+.fx:not(.no-intro) .name .ch {
+    animation: fx-letter 900ms var(--ease-out) backwards;
+    animation-delay: calc(120ms + var(--n) * 32ms);
+}
+
+@keyframes fx-letter {
+    from {
+        opacity: 0;
+        transform: translateY(0.45em) rotate(6deg);
+        filter: blur(8px);
+    }
+}
+
+@media (hover: hover) {
+    .fx .name:hover .ch {
+        transform: translateY(-3px);
+        color: color-mix(in oklab, var(--fg) 70%, var(--accent));
+    }
+}
+
+/* ---------- sign-off ---------- */
+
+/* The letters shade from grey toward the accent, arrive one by one out of
+   a slanted blur, and wave when hovered. The dot lands last and breathes. */
+.fx .motto .ch {
+    display: inline-block;
+    white-space: pre;
+    color: var(--fg-2);
+    color: color-mix(in oklab, var(--fg-2), var(--accent) calc(var(--t) * 60%));
+    transition: transform 700ms var(--ease-out);
+    transition-delay: calc(var(--n) * 24ms);
+}
+
+.fx .motto-dot {
+    transform-origin: 50% 100%;
+}
+
+.fx .motto:not(.in) :is(.ch, .motto-dot) {
+    opacity: 0;
+}
+
+.fx .motto.in .ch {
+    animation: fx-motto 1200ms var(--ease-out) backwards;
+    animation-delay: calc(var(--n) * 55ms);
+}
+
+@keyframes fx-motto {
+    from {
+        opacity: 0;
+        transform: translate(-0.12em, 0.3em) skewX(-14deg);
+        filter: blur(10px);
+    }
+}
+
+.fx .motto.in .motto-dot {
+    animation:
+        fx-land 900ms var(--ease-out) backwards,
+        fx-breathe 4s ease-in-out infinite;
+    animation-delay: calc(var(--len) * 55ms + 250ms), calc(var(--len) * 55ms + 1300ms);
+}
+
+@keyframes fx-land {
+    from {
+        opacity: 0;
+        transform: translateY(-1.4em);
+    }
+    55% {
+        opacity: 1;
+        transform: translateY(0) scale(1.4, 0.65);
+    }
+    75% {
+        transform: translateY(-0.2em) scale(0.95, 1.05);
+    }
+}
+
+@keyframes fx-breathe {
+    50% {
+        box-shadow:
+            0 0 0 0.1em color-mix(in oklab, var(--accent) 16%, transparent),
+            0 0 0.6em color-mix(in oklab, var(--accent) 45%, transparent);
+    }
+}
+
+@media (hover: hover) {
+    .fx .motto:hover .ch {
+        transform: translateY(-0.1em) rotate(-2deg);
+    }
+
+    .fx .motto.in:hover .motto-dot {
+        animation: fx-bounce 800ms var(--ease-out);
+    }
+}
+
+@keyframes fx-bounce {
+    35% {
+        transform: translateY(-0.9em) scale(0.9, 1.1);
+    }
+    60% {
+        transform: translateY(0) scale(1.3, 0.7);
+    }
+    80% {
+        transform: translateY(-0.15em);
+    }
+}
+
+/* ---------- cards: rim light and tilt ---------- */
+
+/* fx.js keeps --mx and --my at the pointer and --rx and --ry at the tilt. */
+.fx :is(.stat, .proj, .gb-wall-note, .gb-cta) {
+    position: relative;
+}
+
+/* The rim: a plain 1px border that only lights where the pointer is near. */
+.fx :is(.stat, .proj, .gb-wall-note, .gb-cta) > .fx-rim {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding: 1px;
+    border-radius: inherit;
+    background: radial-gradient(
+        180px circle at var(--mx, 50%) var(--my, 50%),
+        color-mix(in oklab, var(--fg) 28%, transparent),
+        transparent 75%
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0;
+    transition: opacity 400ms ease;
+    pointer-events: none;
+}
+
+.fx :is(.stat, .proj, .gb-wall-note, .gb-cta).fx-lit > .fx-rim {
+    opacity: 1;
+}
+
+.fx :is(.stat, .gb-wall-note, .gb-cta, .proj) {
+    transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--fx-s, 1));
+    transition: background-color 150ms ease-out, transform 600ms var(--ease-out);
+    will-change: transform;
+}
+
+.fx :is(.stat, .gb-wall-note, .gb-cta, .proj).fx-lit {
+    transition: background-color 150ms ease-out, transform 120ms linear;
+}
+
+.fx .stat:active {
+    --fx-s: 0.98;
+}
+
+/* The numbers and icons float a little above the tilted tile. */
+.fx .stat-icon {
+    transition: transform 600ms var(--ease-out);
+}
+
+.fx .stat.fx-lit .stat-icon {
+    transform: translateZ(0) scale(1.08) rotate(-6deg);
+}
+
+/* ---------- magnetic controls ---------- */
+
+.fx :is(.chip, .icon-link) {
+    translate: var(--tx, 0) var(--ty, 0);
+    transition-property: box-shadow, background-color, color, transform, translate, opacity;
+    transition-duration: 150ms, 150ms, 150ms, 150ms, 500ms, 200ms;
+    transition-timing-function: ease-out, ease-out, ease-out, var(--ease-out), var(--ease-out), ease;
+}
+
+.fx .chip.solid {
+    background-image: linear-gradient(
+        110deg,
+        transparent 30%,
+        color-mix(in oklab, var(--bg) 22%, transparent) 50%,
+        transparent 70%
+    );
+    background-size: 250% 100%;
+    background-position: 120% 0;
+    background-repeat: no-repeat;
+}
+
+@media (hover: hover) {
+    .fx .chip.solid:hover {
+        animation: fx-sheen 900ms var(--ease-out);
+    }
+}
+
+@keyframes fx-sheen {
+    from {
+        background-position: 120% 0;
+    }
+    to {
+        background-position: -40% 0;
+    }
+}
+
+/* ---------- copy sparks ---------- */
+
+.fx-sparks {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+}
+
+.fx-spark {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 2px;
+    background: var(--c);
+    box-shadow: 0 0 10px var(--c);
+}
+
+/* ---------- sections arriving on scroll ---------- */
+
+.fx .sec:not(.rise, .in) > :is(.sec-head, .oss-summary, .orgs, .prs, [data-gh-graph], .gh-foot),
+.fx .sec:not(.rise, .in) :is(.rows > *, .projects > *, .posts > *, .gb-list > *) {
+    opacity: 0;
+}
+
+.fx .sec.in > :is(.sec-head, .oss-summary, .orgs, .prs, [data-gh-graph], .gh-foot),
+.fx .sec.in :is(.rows > *, .projects > *, .posts > *, .gb-list > *) {
+    animation: fx-up 900ms var(--ease-out) both;
+    animation-delay: calc(var(--k, 0) * 70ms);
+}
+
+@keyframes fx-up {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+        filter: blur(6px);
+    }
+}
+
+/* A hairline draws out under each section label. */
+.fx .sec-head {
+    position: relative;
+}
+
+.fx .sec-head::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -10px;
+    height: 1px;
+    background: linear-gradient(90deg, color-mix(in oklab, var(--accent) 60%, transparent), var(--line) 35%, transparent);
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    transition: transform 1400ms var(--ease-out) 150ms;
+}
+
+.fx .sec.in .sec-head::after,
+.fx .sec.rise .sec-head::after {
+    transform: scaleX(1);
+}
+
+/* Project pictures wipe open and settle from a slight zoom. */
+.fx .sec .proj-media {
+    clip-path: inset(0 100% 0 0 round 12px);
+    transition: clip-path 1100ms var(--ease-out);
+    transition-delay: calc(var(--k, 0) * 90ms + 150ms);
+}
+
+.fx .sec .proj-media > :is(img, video) {
+    scale: 1.18;
+    transition: transform 400ms var(--ease-out), scale 1400ms var(--ease-out);
+    transition-delay: 0ms, calc(var(--k, 0) * 90ms + 150ms);
+}
+
+.fx .sec.in .proj-media {
+    clip-path: inset(0 0 0 0 round 12px);
+}
+
+.fx .sec.in .proj-media > :is(img, video) {
+    scale: 1;
+}
+
+/* ---------- contribution graph ---------- */
+
+/* Cells near the pointer swell and brighten; a click sends a ripple
+   across the whole year. */
+.fx .gh-cal rect {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(calc(1 + var(--h, 0) * 0.45));
+    filter: brightness(calc(1 + var(--h, 0) * 0.8));
+    transition:
+        opacity 400ms var(--ease-out) calc(var(--c) * 9ms),
+        transform 250ms var(--ease-out),
+        filter 250ms ease;
+}
+
+.fx .gh-cal {
+    cursor: crosshair;
+}
+
+/* ---------- articles ---------- */
+
+.fx .prose > .fx-wait {
+    opacity: 0;
+}
+
+.fx .prose > .fx-seen {
+    animation: fx-up 800ms var(--ease-out) both;
+}
+
+/* ---------- footer mark ---------- */
+
+.fx .foot-id .glyph-dot {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+}
+
+@media (hover: hover) {
+    .fx .foot-id:hover .glyph-dot {
+        animation: fx-hop 700ms var(--ease-out);
+    }
+}
+
+@keyframes fx-hop {
+    30% {
+        transform: translateY(-120%) scale(0.9, 1.1);
+    }
+    55% {
+        transform: translateY(0) scale(1.25, 0.75);
+    }
+    75% {
+        transform: translateY(-25%);
+    }
+}
+
+/* ---------- moving between pages ---------- */
+
+/* Pages hand over with a short lift and blur instead of a hard cut.
+   The theme toggle keeps its own circle (site.js). */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+        types: page;
+    }
+
+    html:active-view-transition-type(page)::view-transition-old(root) {
+        animation: fx-page-out 280ms var(--ease-in-out) both;
+    }
+
+    html:active-view-transition-type(page)::view-transition-new(root) {
+        animation: fx-page-in 520ms var(--ease-out) both;
+    }
+
+    /* A post's name on the home page grows into the post's title. */
+    html:active-view-transition-type(page) .post-title {
+        view-transition-name: post-title;
+    }
+
+    html:active-view-transition-type(page)::view-transition-group(post-title) {
+        animation-duration: 520ms;
+        animation-timing-function: var(--ease-out);
+    }
+}
+
+@keyframes fx-page-out {
+    to {
+        opacity: 0;
+        transform: translateY(-12px);
+        filter: blur(6px);
+    }
+}
+
+@keyframes fx-page-in {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+        filter: blur(6px);
+    }
+}
+
+/* Printing shows everything, seen or not. */
+@media print {
+    .fx .prose > .fx-wait,
+    .fx .motto :is(.ch, .motto-dot),
+    .fx .sec :is(.sec-head, .oss-summary, .orgs, .prs, [data-gh-graph], .gh-foot, .rows > *, .projects > *, .posts > *, .gb-list > *) {
+        opacity: 1;
+        animation: none;
+    }
+
+    .fx .sec .proj-media {
+        clip-path: none;
+    }
+}

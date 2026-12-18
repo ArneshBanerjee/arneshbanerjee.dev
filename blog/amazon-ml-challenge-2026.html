@@ -1,0 +1,937 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Amazon ML Challenge 2026 in a Self-Imposed 24 Hours: 0.988216 F0.5 &middot; Arnesh Banerjee</title>
+        <meta
+            name="description"
+            content="A self-imposed 24 hours on the Amazon ML Challenge 2026: working out which of 10 million noisy business records belong to which of 1.7 million businesses, with bi-encoder blocking, cross-encoders and expected-F0.5 set selection."
+        />
+        <link rel="canonical" href="https://arneshbanerjee.dev/blog/amazon-ml-challenge-2026.html" />
+        <meta name="color-scheme" content="dark light" />
+        <meta name="theme-color" content="#0a0a0a" />
+
+        <!-- Open Graph -->
+        <meta property="og:type" content="article" />
+        <meta property="og:site_name" content="Arnesh Banerjee" />
+        <meta property="og:title" content="Amazon ML Challenge 2026 in a Self-Imposed 24 Hours: 0.988216 F0.5" />
+        <meta
+            property="og:description"
+            content="Entity resolution for the Amazon ML Challenge 2026: bi-encoder blocking, cross-encoders and expected-F0.5 set selection."
+        />
+        <meta property="og:url" content="https://arneshbanerjee.dev/blog/amazon-ml-challenge-2026.html" />
+        <meta
+            property="og:image"
+            content="https://arneshbanerjee.dev/assets/cards/blog/amazon-ml-challenge-2026.png"
+        />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Amazon ML Challenge 2026 in a Self-Imposed 24 Hours: 0.988216 F0.5" />
+
+        <!-- Twitter / X -->
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Amazon ML Challenge 2026 in a Self-Imposed 24 Hours: 0.988216 F0.5" />
+        <meta
+            name="twitter:description"
+            content="Entity resolution for the Amazon ML Challenge 2026: bi-encoder blocking, cross-encoders and expected-F0.5 set selection."
+        />
+        <meta
+            name="twitter:image"
+            content="https://arneshbanerjee.dev/assets/cards/blog/amazon-ml-challenge-2026.png"
+        />
+
+        <script>
+            try {
+                var t = localStorage.getItem("theme");
+                if (t === "light") document.documentElement.setAttribute("data-theme", "light");
+            } catch (e) {}
+            try {
+                if (sessionStorage.getItem("seen")) document.documentElement.classList.add("no-intro");
+                else sessionStorage.setItem("seen", "1");
+            } catch (e) {}
+        </script>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&amp;family=Geist+Mono:wght@400..500&amp;display=swap" />
+        <link rel="icon" href="/favicon.ico?v=3" sizes="32x32" />
+        <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+        <link rel="stylesheet" href="/styles.css" />
+        <link rel="stylesheet" href="/fx.css" />
+        <style>
+            /* interactive charts (this post only); the script is in /blog.js */
+            article figure.viz-fig { position: relative; }
+            .viz .viz-hit { fill: transparent; }
+            .viz .viz-item { outline: none; cursor: default; -webkit-tap-highlight-color: transparent; }
+            .viz .viz-bar, .viz .viz-dot { transition: opacity 0.15s ease, transform 0.15s ease; transform-box: fill-box; transform-origin: center; }
+            .viz.has-active .viz-item:not(.is-active) .viz-bar { opacity: 0.35; }
+            .viz .viz-item.is-active .viz-dot { transform: scale(1.45); }
+            .viz .viz-guide { stroke: var(--text-faint); stroke-width: 1; opacity: 0; transition: opacity 0.15s ease; }
+            .viz .viz-item.is-active .viz-guide { opacity: 1; }
+            .viz .viz-item:focus-visible .viz-hit { stroke: var(--link); stroke-width: 1.5; rx: 6px; }
+            .viz-tip {
+                position: absolute; top: 0; left: 0; z-index: 5; pointer-events: none;
+                max-width: 250px; padding: 8px 11px; border-radius: 10px;
+                background: var(--card); border: 1px solid var(--hairline); box-shadow: var(--shadow);
+                font-size: 0.78rem; line-height: 1.35; color: var(--text-dim);
+                opacity: 0; transition: opacity 0.12s ease;
+            }
+            .viz-tip strong { display: block; color: var(--text); font-size: 0.98rem; font-weight: 600; }
+            .viz-tip.show { opacity: 1; }
+        </style>
+    </head>
+    <body data-slug="amazon-ml-challenge-2026">
+        <div class="progress" aria-hidden="true"></div>
+        <div class="page">
+            <header class="top">
+                <a class="wordmark" href="/" aria-label="Arnesh Banerjee, home">arnesh</a>
+                <button class="theme-toggle" type="button" aria-label="Switch between light and dark">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.4" /><path class="disc" d="M8 1.75a6.25 6.25 0 0 1 0 12.5Z" fill="currentColor" /></svg>
+                </button>
+            </header>
+            <nav class="dock" aria-label="Site">
+                <span class="dock-glider" aria-hidden="true"></span>
+                <a href="/">Home</a>
+                <a href="/#writing" aria-current="page">Writing</a>
+                <a href="/guestbook.html">Guestbook</a>
+            </nav>
+
+            <main class="post">
+                <header class="post-head rise">
+                    <p class="post-kicker mono"><a href="/#writing">&larr; All writing</a></p>
+                    <h1 class="post-title">Amazon ML Challenge 2026 in a Self&#8209;Imposed 24&nbsp;Hours: 0.988216&nbsp;F0.5</h1>
+                    <p class="post-meta mono">
+                        <span>Sep 2026</span>
+                        <span class="sep" aria-hidden="true">/</span>
+                        <span>14 min read</span>
+                        <span hidden><span class="sep" aria-hidden="true">/ </span><span id="blog-views"></span></span>
+                    </p>
+                </header>
+
+                <article class="prose rise" style="--i: 2">
+            <div class="tldr">
+                <p>
+                    <strong>TL;DR:</strong> The Amazon ML Challenge 2026 was an entity
+                    resolution problem: 1.7 million reference businesses, about 10 million
+                    noisy records from two other sources, and the job of deciding which records
+                    belong to which business. The competition ran for three days. I gave myself
+                    24 hours. My pipeline finds about 6 candidates per business
+                    with a fine-tuned bi-encoder, scores them with two cross-encoders and a
+                    LightGBM stacker, and then picks, for every business, the set of matches
+                    with the best expected F0.5. It finished with an overall score of
+                    <strong>0.988216</strong> macro F0.5, which put me around
+                    <strong>rank 200 to 230</strong> on the leaderboard, and <strong>0.992</strong>
+                    on a held-out part of the training data. The code is open source.
+                </p>
+                <p class="tldr-links">
+                    <a href="https://github.com/ArneshBanerjee/amazon-ml-challenge-2026-entity-resolution">GitHub</a>
+                </p>
+            </div>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>The Problem</h2>
+            <p>
+                You get business records from three sources. Each record is just an ID, a
+                business name, an address and a country. There are no shared IDs between the
+                sources. Source 1 is a clean, deduplicated reference list. For every Source 1
+                business you have to list every Source 2 and Source 3 record that refers to the
+                same real business. That can be zero records, one, or many.
+            </p>
+            <p>
+                The scale is what makes it interesting. Training has 2.2 million Source 1
+                businesses and 10.3 million Source 2 and Source 3 records. The test set has 1.7
+                million and about 10 million. Comparing every pair is not an option, so the
+                first half of the problem is finding a small set of candidates per business
+                (blocking), and the second half is deciding which candidates are real.
+            </p>
+            <p>
+                The metric is F0.5, computed for each Source 1 business and then averaged. F0.5
+                counts precision about twice as much as recall, so a wrong match hurts more than
+                a missed one. Businesses with no match count too: predicting nothing for them
+                scores 1.0, and predicting anything at all scores 0.
+            </p>
+            <figure>
+                <svg class="viz" viewBox="0 0 440 250" role="group" aria-labelledby="matches-title" style="width: 100%; max-width: 560px; display: block; margin: 0 auto; font-family: var(--sans);">
+                <title id="matches-title">Number of true matches per Source 1 business in the training data</title>
+                <rect x="0" y="0" width="440" height="250" rx="14" style="fill: var(--card);" />
+                <line x1="48" y1="212.0" x2="424" y2="212.0" style="stroke: var(--hairline); stroke-width: 1;" />
+                <text x="40.0" y="216.0" text-anchor="end" style="fill: var(--text-faint); font-size: 11px;">0</text>
+                <line x1="48" y1="151.3" x2="424" y2="151.3" style="stroke: var(--hairline); stroke-width: 1;" />
+                <text x="40.0" y="155.3" text-anchor="end" style="fill: var(--text-faint); font-size: 11px;">200k</text>
+                <line x1="48" y1="90.7" x2="424" y2="90.7" style="stroke: var(--hairline); stroke-width: 1;" />
+                <text x="40.0" y="94.7" text-anchor="end" style="fill: var(--text-faint); font-size: 11px;">400k</text>
+                <line x1="48" y1="30.0" x2="424" y2="30.0" style="stroke: var(--hairline); stroke-width: 1;" />
+                <text x="40.0" y="34.0" text-anchor="end" style="fill: var(--text-faint); font-size: 11px;">600k</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="0 true matches, 5.6% of all businesses: 123,247 businesses" data-v="123,247 businesses" data-l="0 true matches, 5.6% of all businesses">
+                  <rect class="viz-hit" x="48.0" y="20.0" width="31.3" height="210.0" />
+                  <path class="viz-bar" d="M51.7,212.0 V178.6 Q51.7,174.6 55.7,174.6 H71.7 Q75.7,174.6 75.7,178.6 V212.0 Z" style="fill: var(--link);" />
+                </g>
+                <text x="63.7" y="228.0" text-anchor="middle" style="fill: var(--text-faint); pointer-events: none; font-size: 11px;">0</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="1 true match, 5.4% of all businesses: 119,157 businesses" data-v="119,157 businesses" data-l="1 true match, 5.4% of all businesses">
+                  <rect class="viz-hit" x="79.3" y="20.0" width="31.3" height="210.0" />
+                  <path class="viz-bar" d="M83.0,212.0 V179.9 Q83.0,175.9 87.0,175.9 H103.0 Q107.0,175.9 107.0,179.9 V212.0 Z" style="fill: var(--link);" />
+                </g>
+                <text x="95.0" y="228.0" text-anchor="middle" style="fill: var(--text-faint); pointer-events: none; font-size: 11px;">1</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="2 true matches, 17.0% of all businesses: 375,212 businesses" data-v="375,212 businesses" data-l="2 true matches, 17.0% of all businesses">
+                  <rect class="viz-hit" x="110.7" y="20.0" width="31.3" height="210.0" />
+                  <path class="viz-bar" d="M114.3,212.0 V102.2 Q114.3,98.2 118.3,98.2 H134.3 Q138.3,98.2 138.3,102.2 V212.0 Z" style="fill: var(--link);" />
+                </g>
+                <text x="126.3" y="228.0" text-anchor="middle" style="fill: var(--text-faint); pointer-events: none; font-size: 11px;">2</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="3 true matches, 24.1% of all businesses: 530,841 businesses" data-v="530,841 businesses" data-l="3 true matches, 24.1% of all businesses">
+                  <rect class="viz-hit" x="142.0" y="20.0" width="31.3" height="210.0" />
+                  <path class="viz-bar" d="M145.7,212.0 V55.0 Q145.7,51.0 149.7,51.0 H165.7 Q169.7,51.0 169.7,55.0 V212.0 Z" style="fill: var(--link);" />
+                </g>
+                <text x="157.7" y="228.0" text-anchor="middle" style="fill: var(--text-faint); pointer-events: none; font-size: 11px;">3</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="4 true matches, 21.9% of all businesses: 484,115 businesses" data-v="484,115 businesses" data-l="4 true matches, 21.9% of all businesses">
+                  <rect class="viz-hit" x="173.3" y="20.0" width="31.3" height="210.0" />
+                  <path class="viz-bar" d="M177.0,212.0 V69.2 Q177.0,65.2 181.0,65.2 H197.0 Q201.0,65.2 201.0,69.2 V212.0 Z" style="fill: var(--link);" />
+                </g>
+                <text x="189.0" y="228.0" text-anchor="middle" style="fill: var(--text-faint); pointer-events: none; font-size: 11px;">4</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="5 true matches, 14.6% of all businesses: 321,957 businesses" data-v="321,957 businesses" data-l="5 true matches, 14.6% of all businesses">
+                  <rect class="viz-hit" x="204.7" y="20.0" width="31.3" height="210.0" />
+                  <path class="viz-bar" d="M208.3,212.0 V118.3 Q208.3,114.3 212.3,114.3 H228.3 Q232.3,114.3 232.3,118.3 V212.0 Z" style="fill: var(--link);" />
+                </g>
+                <text x="220.3" y="228.0" text-anchor="middle" style="fill: var(--text-faint); pointer-events: none; font-size: 11px;">5</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="6 true matches, 7.5% of all businesses: 164,868 businesses" data-v="164,868 businesses" data-l="6 true matches, 7.5% of all businesses">
+                  <rect class="viz-hit" x="236.0" y="20.0" width="31.3" height="210.0" />
+                  <path class="viz-bar" d="M239.7,212.0 V166.0 Q239.7,162.0 243.7,162.0 H259.7 Q263.7,162.0 263.7,166.0 V212.0 Z" style="fill: var(--link);" />
+                </g>
+                <text x="251.7" y="228.0" text-anchor="middle" style="fill: var(--text-faint); pointer-events: none; font-size: 11px;">6</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="7 true matches, 2.9% of all businesses: 63,968 businesses" data-v="63,968 businesses" data-l="7 true matches, 2.9% of all businesses">
+                  <rect class="viz-hit" x="267.3" y="20.0" width="31.3" height="210.0" />
+                  <path class="viz-bar" d="M271.0,212.0 V196.6 Q271.0,192.6 275.0,192.6 H291.0 Q295.0,192.6 295.0,196.6 V212.0 Z" style="fill: var(--link);" />
+                </g>
+                <text x="283.0" y="228.0" text-anchor="middle" style="fill: var(--text-faint); pointer-events: none; font-size: 11px;">7</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="8 true matches, 0.8% of all businesses: 18,680 businesses" data-v="18,680 businesses" data-l="8 true matches, 0.8% of all businesses">
+                  <rect class="viz-hit" x="298.7" y="20.0" width="31.3" height="210.0" />
+                  <path class="viz-bar" d="M302.3,212.0 V209.2 Q302.3,206.3 305.2,206.3 H323.5 Q326.3,206.3 326.3,209.2 V212.0 Z" style="fill: var(--link);" />
+                </g>
+                <text x="314.3" y="228.0" text-anchor="middle" style="fill: var(--text-faint); pointer-events: none; font-size: 11px;">8</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="9 true matches, 0.2% of all businesses: 4,205 businesses" data-v="4,205 businesses" data-l="9 true matches, 0.2% of all businesses">
+                  <rect class="viz-hit" x="330.0" y="20.0" width="31.3" height="210.0" />
+                  <path class="viz-bar" d="M333.7,212.2 V211.5 Q333.7,210.7 334.4,210.7 H356.9 Q357.7,210.7 357.7,211.5 V212.2 Z" style="fill: var(--link);" />
+                </g>
+                <text x="345.7" y="228.0" text-anchor="middle" style="fill: var(--text-faint); pointer-events: none; font-size: 11px;">9</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="10 true matches, 0.0% of all businesses: 534 businesses" data-v="534 businesses" data-l="10 true matches, 0.0% of all businesses">
+                  <rect class="viz-hit" x="361.3" y="20.0" width="31.3" height="210.0" />
+                  <path class="viz-bar" d="M365.0,213.3 V212.6 Q365.0,211.8 365.8,211.8 H388.2 Q389.0,211.8 389.0,212.6 V213.3 Z" style="fill: var(--link);" />
+                </g>
+                <text x="377.0" y="228.0" text-anchor="middle" style="fill: var(--text-faint); pointer-events: none; font-size: 11px;">10</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="11 true matches, 0.0% of all businesses: 37 businesses" data-v="37 businesses" data-l="11 true matches, 0.0% of all businesses">
+                  <rect class="viz-hit" x="392.7" y="20.0" width="31.3" height="210.0" />
+                  <path class="viz-bar" d="M396.3,213.5 V212.7 Q396.3,212.0 397.1,212.0 H419.6 Q420.3,212.0 420.3,212.7 V213.5 Z" style="fill: var(--link);" />
+                </g>
+                <text x="408.3" y="228.0" text-anchor="middle" style="fill: var(--text-faint); pointer-events: none; font-size: 11px;">11</text>
+                <text x="63.7" y="166.6" text-anchor="middle" style="fill: var(--text-dim); pointer-events: none; font-size: 11px;">5.6%</text>
+                <text x="157.7" y="43.0" text-anchor="middle" style="fill: var(--text-dim); pointer-events: none; font-size: 11px;">peak: 3 (24%)</text>
+                <text x="236.0" y="244.0" text-anchor="middle" style="fill: var(--text-faint); font-size: 11px;">true matches per business</text>
+            </svg>
+                <figcaption>
+                    How many Source 2 and Source 3 records each training business really has.
+                    Most have two to five, and 5.6% have none at all, which is where F0.5
+                    punishes any guess.
+                </figcaption>
+            </figure>
+            <p>A few more rules shaped the design:</p>
+            <ul>
+                <li>
+                    The test set has a third country, <strong>France</strong>, which never
+                    appears in training. It is 15% of the test businesses.
+                </li>
+                <li>
+                    The candidate file is reviewed too. A smaller candidate set per business
+                    ranks higher, so blocking has to be both tight and high recall.
+                </li>
+                <li>
+                    No external data at all (no geocoding, no business registries), and every
+                    model has to be MIT or Apache 2.0 licensed and at most 8B parameters.
+                </li>
+            </ul>
+            <p>
+                And one rule of my own. The competition ran for three days, but I gave myself
+                <strong>24 hours</strong>, start to finish. That changes what
+                &ldquo;a good idea&rdquo; means: anything that needs a second day of GPU time is
+                out, every stage has to survive a crash without starting over, and there is no
+                time to guess. Every choice below was measured on a holdout before it went in.
+            </p>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>What the Data Looks Like</h2>
+            <p>
+                The data is synthetic: a real-looking business with noise applied to it several
+                times. Here are two true match groups from the training data:
+            </p>
+            <pre><code class="language-plaintext">S1  Payne Enterprises       3315 Fremont Street, Peoria, IL
+S2  Payne Énterprises       3315 FREMONT ST, PEORIA, IL
+S2  PAYNE-ENRTPRMISES       3315 FREMONT SAINT, PEORIA, IL
+S3  Payne Etrepndiels       3315 Fremont St, Peoria, Illinois
+S3  Payne Enterprises  LLC  Fremont St, Peoria, Illinois
+
+S1  Raj Investments LLP        6(29), C.I.T. Colony, 2Nd Main Road Mylapore, Chennai, Tamil Nadu
+S2  ராஜ் இன்வெஸ்ட்மெண்ட்ஸ் எல்எல்பி  6(29), C.I.T. COLONY, 2ND MAIN ROAD MYLAPORE, CHENNAI, Tamil Nadu
+S3  Raj Investments எல்எல்பி     6(29), C.i.t. Colony, 2Nd Main Road Mylapore, Chennai, TN
+S3  ராஜ் இன்வெஸ்ட்மெண்ட்ஸ் எல்எல்பி  6(29), C.i.t. Colony, 2Nd Main Road Mylapore, Chennai, தமிழ்நாடு</code></pre>
+            <p>
+                Typos, injected accents, &ldquo;St&rdquo; expanded to &ldquo;Saint&rdquo;, a
+                dropped house number, a legal form added, and for India, names and state names
+                written in Tamil, Devanagari, Kannada and other scripts (28% of Indian Source 2
+                names). On top of that: junk around names (<code>-- </code>,
+                <code>&lt;&lt; </code>, <code>| www.x.com</code>), legal forms moved to the
+                front (&ldquo;LLC Moncada Léarning Center&rdquo;), names written as a domain
+                (<code>maurewilliamscolombier.com</code>), reordered address parts,
+                <code>null</code> fillers, empty addresses, and records with a completely
+                different trade name at the same address.
+            </p>
+            <p>
+                The hard part is not the noise, though. It is the <strong>distractors</strong>.
+                About 26% of Source 2 and Source 3 records match nothing, and they are not
+                random. They are near copies of a real business: a house number a few units
+                off (1024 vs 1027), one real word swapped (First vs Seventh, Private vs
+                Public), or a word like &ldquo;&amp; Sons&rdquo; or &ldquo;Group&rdquo; added.
+                In training, a record that adds &ldquo;&amp; Sons&rdquo;,
+                &ldquo;&amp; Associates&rdquo;, &ldquo;Group&rdquo; or
+                &ldquo;Enterprises&rdquo; to the business name at the same address is a
+                distractor 98 to 100% of the time, while adding &ldquo;Services&rdquo; or
+                &ldquo;Center&rdquo; is ordinary noise. And about half of all business names
+                are shared by at least two different businesses in the same country, so a name
+                alone is often not enough.
+            </p>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>The Most Useful Fact</h2>
+            <p>
+                The training ground truth has 7,638,365 matched record IDs, and every single one
+                is unique. <strong>Each Source 2 or Source 3 record belongs to at most one
+                business.</strong>
+            </p>
+            <p>
+                That flips the problem around. Instead of only asking &ldquo;which records
+                match this business?&rdquo;, you can ask &ldquo;which business owns this
+                record, if any?&rdquo;. The pipeline uses this in three places: search runs in
+                both directions (business to records and record to businesses), the models get
+                features about how strongly <em>other</em> businesses compete for a record, and
+                at the end each record is given to one business only.
+            </p>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>Validation</h2>
+            <p>
+                Everything was measured on a split of the training businesses, and the split
+                matters more than usual because the pipeline stacks models on top of models:
+            </p>
+            <table>
+                <tr><th>Split</th><th>Share</th><th>Used for</th></tr>
+                <tr><td>A</td><td>80%</td><td>training the bi-encoder and cross-encoders</td></tr>
+                <tr><td>B</td><td>10%</td><td>training the pruning model and the stacker</td></tr>
+                <tr><td>C1</td><td>8%</td><td>calibration and choosing the final sets</td></tr>
+                <tr><td>C2</td><td>2%</td><td>untouched, only for checking</td></tr>
+            </table>
+            <p>
+                The stacker has to learn from neural scores on businesses the neural models
+                never saw, otherwise it learns to trust scores that are too good. Retrieval for
+                B and C searches the full training pool, distractors included, so the holdout
+                sees the same kind of search the test set does.
+            </p>
+            <p>
+                France has no labels, so I used a stand-in: train on US only and score India,
+                and the other way round. Choices that helped US and India but hurt this
+                cross-country transfer were left out.
+            </p>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>The Pipeline</h2>
+            <figure>
+                <svg viewBox="0 0 400 568" role="img" aria-labelledby="pipe-title" style="width: 100%; max-width: 460px; display: block; margin: 0 auto; font-family: var(--sans);">
+                    <title id="pipe-title">Pipeline stages from raw records to final matches, with candidate counts per business at each stage</title>
+                    <defs>
+                        <marker id="arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                            <path d="M0 0 L10 5 L0 10 z" style="fill: var(--text-faint);" />
+                        </marker>
+                    </defs>
+                    <g style="font-size: 15px;">
+                    <rect x="10" y="10" width="380" height="78" rx="12" style="fill: var(--card); stroke: var(--hairline);" />
+                    <text x="26" y="36" style="fill: var(--text); font-weight: 600;">1. Normalize</text>
+                    <text x="26" y="56" style="fill: var(--text-dim); font-size: 13px;">transliterate, clean, mined alias maps</text>
+                    <text x="26" y="76" style="fill: var(--text-faint); font-size: 13px;">~12M records per split, all sources</text>
+                    <rect x="10" y="112" width="380" height="78" rx="12" style="fill: var(--card); stroke: var(--hairline);" />
+                    <text x="26" y="138" style="fill: var(--text); font-weight: 600;">2. Bi-encoder kNN</text>
+                    <text x="26" y="158" style="fill: var(--text-dim); font-size: 13px;">4 views, both directions, per country</text>
+                    <text x="26" y="178" style="fill: var(--text-faint); font-size: 13px;">58 candidates per business, 99.92% recall</text>
+                    <rect x="10" y="214" width="380" height="78" rx="12" style="fill: var(--card); stroke: var(--hairline);" />
+                    <text x="26" y="240" style="fill: var(--text); font-weight: 600;">3. Pruning model</text>
+                    <text x="26" y="260" style="fill: var(--text-dim); font-size: 13px;">LightGBM on cheap scores</text>
+                    <text x="26" y="280" style="fill: var(--text); font-weight: 600; font-size: 13px;">5.8 candidates per business, 99.82% recall</text>
+                    <rect x="10" y="316" width="380" height="58" rx="12" style="fill: var(--card); stroke: var(--hairline);" />
+                    <text x="26" y="342" style="fill: var(--text); font-weight: 600;">4. Pair scoring</text>
+                    <text x="26" y="362" style="fill: var(--text-dim); font-size: 13px;">string features + 2 cross-encoders</text>
+                    <rect x="10" y="398" width="380" height="58" rx="12" style="fill: var(--card); stroke: var(--hairline);" />
+                    <text x="26" y="424" style="fill: var(--text); font-weight: 600;">5. Two-stage stacker</text>
+                    <text x="26" y="444" style="fill: var(--text-dim); font-size: 13px;">LightGBM, stage 2 adds group features</text>
+                    <rect x="10" y="480" width="380" height="78" rx="12" style="fill: var(--card); stroke: var(--link);" />
+                    <text x="26" y="506" style="fill: var(--text); font-weight: 600;">6. Final sets</text>
+                    <text x="26" y="526" style="fill: var(--text-dim); font-size: 13px;">one-to-one + expected F0.5</text>
+                    <text x="26" y="546" style="fill: var(--text-faint); font-size: 13px;">~3.4 matches per business, precision 0.9993</text>
+                    </g>
+                    <g style="stroke: var(--text-faint); stroke-width: 1.5;">
+                    <line x1="200" y1="88" x2="200" y2="108" marker-end="url(#arr)" />
+                    <line x1="200" y1="190" x2="200" y2="210" marker-end="url(#arr)" />
+                    <line x1="200" y1="292" x2="200" y2="312" marker-end="url(#arr)" />
+                    <line x1="200" y1="374" x2="200" y2="394" marker-end="url(#arr)" />
+                    <line x1="200" y1="456" x2="200" y2="476" marker-end="url(#arr)" />
+                    </g>
+                </svg>
+                <figcaption>
+                    The six stages, with the numbers measured on the holdout (split C1). The
+                    output of stage 3 is the candidate file, and it is exactly what stages 4 to 6
+                    score.
+                </figcaption>
+            </figure>
+
+            <h3>1. Normalization</h3>
+            <p>
+                Every record gets a cleaned version next to the raw one: Unicode NFKC, lowercase,
+                accents stripped, non-Latin scripts transliterated with <code>anyascii</code>,
+                junk prefixes and suffixes removed, <code>null</code>-style fillers dropped,
+                and repeated words collapsed. Legal forms (LLC, Inc, Pvt Ltd, SARL, SAS and so
+                on) are found anywhere in the name and moved to their own field, which leaves a
+                &ldquo;core name&rdquo;. Aliases (&ldquo;X dba Y&rdquo;, &ldquo;t/a&rdquo;,
+                &ldquo;formerly&rdquo;) and domain stems get their own fields too.
+            </p>
+            <p>
+                Transliteration alone is not enough. <code>लिमिटेड</code> comes out as something
+                like <code>limitedd</code> and Tamil Nadu comes out as <code>tmilnatu</code>. So
+                instead of writing a dictionary by hand, the pipeline <strong>mines one from the
+                training pairs</strong>: it lines up tokens between records that are known to
+                match and keeps the mappings that show up consistently. That gives a 555-entry
+                native-to-Latin word map, state aliases (<code>tmilnatu</code> and
+                <code>tn</code> to tamil nadu) and street fixes (<code>aveune</code> to avenue).
+                Some real entries from the mined maps:
+            </p>
+            <table>
+                <tr><th>After transliteration</th><th>Mined as</th><th>Kind</th></tr>
+                <tr><td><code>ailailpi</code></td><td>llp</td><td>native-script word</td></tr>
+                <tr><td><code>aimtrpraij'ij'</code></td><td>enterprises</td><td>native-script word</td></tr>
+                <tr><td><code>aiksports</code></td><td>exports</td><td>native-script word</td></tr>
+                <tr><td><code>ainrji</code></td><td>energy</td><td>native-script word</td></tr>
+                <tr><td><code>bombay</code>, <code>calcutta</code></td><td>mumbai, kolkata</td><td>city alias</td></tr>
+                <tr><td><code>flor</code>, <code>flt</code></td><td>floor, flat</td><td>address typo</td></tr>
+                <tr><td><code>aveune</code>, <code>ausin</code></td><td>avenue, austin</td><td>address typo</td></tr>
+            </table>
+            <p>
+                All mined maps are keyed by the country string, so nothing is hard-coded to US or
+                India. A short hand-written list covers French street abbreviations and maps
+                French business words to English ones (&ldquo;&amp; Fils&rdquo; to &ldquo;&amp;
+                Sons&rdquo;, &ldquo;Groupe&rdquo; to &ldquo;Group&rdquo;), so the distractor
+                patterns the models learned in English also apply to French names.
+            </p>
+
+            <h3>2. Candidate Generation</h3>
+            <p>
+                Retrieval uses <code>intfloat/multilingual-e5-small</code> fine-tuned as a
+                bi-encoder on split A. Round one uses in-batch negatives with batches of 1,024
+                pairs. Each batch holds one country and unique businesses, so no in-batch
+                negative is ever a true match. Round two continues from round one with hard
+                negatives mined from its own search results, and trains three views of each
+                record: the full record (60% of batches), the name only (20%) and the address
+                only (20%). The views matter because some records have no address, and some have
+                a totally different trade name at the same address.
+            </p>
+            <p>
+                Every record is encoded in four views (round-two full, name and address, plus
+                round one), and exact kNN runs on the GPU inside each country. It runs in both
+                directions: each business looks for its top records, and each record looks for
+                its top businesses. Because each record has one owner, the reverse direction is a
+                strong filter. Two exact keys catch what embeddings miss: an acronym of the core
+                name (for records like <code>GAS</code>) and a domain stem equal to the core name
+                without spaces.
+            </p>
+            <p>
+                The union keeps 99.92% of true pairs but at 58 candidates per business, which is
+                far too many. A small LightGBM model trained on split B cuts it down using only
+                cheap signals: the cosine and both ranks of every view, four fast rapidfuzz
+                scores, and rank and gap context. Pairs scoring at least 0.002 are kept, at most
+                15 per business:
+            </p>
+            <figure>
+                <svg class="viz" viewBox="0 0 440 270" role="group" aria-labelledby="recall-title" style="width: 100%; max-width: 560px; display: block; margin: 0 auto; font-family: var(--sans);">
+                <title id="recall-title">True pairs kept by blocking against candidates per business, for each pruning threshold</title>
+                <rect x="0" y="0" width="440" height="270" rx="14" style="fill: var(--card);" />
+                <line x1="52" y1="226.0" x2="420" y2="226.0" style="stroke: var(--hairline); stroke-width: 1;" />
+                <text x="44.0" y="230.0" text-anchor="end" style="fill: var(--text-faint); font-size: 11px;">97%</text>
+                <line x1="52" y1="158.0" x2="420" y2="158.0" style="stroke: var(--hairline); stroke-width: 1;" />
+                <text x="44.0" y="162.0" text-anchor="end" style="fill: var(--text-faint); font-size: 11px;">98%</text>
+                <line x1="52" y1="90.0" x2="420" y2="90.0" style="stroke: var(--hairline); stroke-width: 1;" />
+                <text x="44.0" y="94.0" text-anchor="end" style="fill: var(--text-faint); font-size: 11px;">99%</text>
+                <line x1="52" y1="22.0" x2="420" y2="22.0" style="stroke: var(--hairline); stroke-width: 1;" />
+                <text x="44.0" y="26.0" text-anchor="end" style="fill: var(--text-faint); font-size: 11px;">100%</text>
+                <text x="52.0" y="243.0" text-anchor="middle" style="fill: var(--text-faint); font-size: 11px;">3</text>
+                <text x="133.8" y="243.0" text-anchor="middle" style="fill: var(--text-faint); font-size: 11px;">4</text>
+                <text x="215.6" y="243.0" text-anchor="middle" style="fill: var(--text-faint); font-size: 11px;">5</text>
+                <text x="297.3" y="243.0" text-anchor="middle" style="fill: var(--text-faint); font-size: 11px;">6</text>
+                <text x="379.1" y="243.0" text-anchor="middle" style="fill: var(--text-faint); font-size: 11px;">7</text>
+                <path d="M86.9,200.5 L96.0,133.4 L103.6,107.2 L114.0,88.5 L154.4,59.9 L197.1,44.3 L236.2,37.5 L284.1,34.1 L318.8,32.8 L346.8,32.1 L375.1,31.7 L392.6,31.6" style="fill: none; stroke: var(--link); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; pointer-events: none;" />
+                <g class="viz-item" tabindex="0" role="img" aria-label="3.43 candidates per business, threshold 0.5: 97.37% of true pairs kept" data-v="97.37% of true pairs kept" data-l="3.43 candidates per business, threshold 0.5">
+                  <rect class="viz-hit" x="52.0" y="12.0" width="39.5" height="224.0" />
+                  <line class="viz-guide" x1="86.9" y1="22.0" x2="86.9" y2="226.0" />
+                  <circle class="viz-dot" cx="86.9" cy="200.5" r="4" style="fill: var(--link); stroke: var(--card); stroke-width: 2;" />
+                </g>
+                <g class="viz-item" tabindex="0" role="img" aria-label="3.54 candidates per business, threshold 0.2: 98.36% of true pairs kept" data-v="98.36% of true pairs kept" data-l="3.54 candidates per business, threshold 0.2">
+                  <rect class="viz-hit" x="91.5" y="12.0" width="8.3" height="224.0" />
+                  <line class="viz-guide" x1="96.0" y1="22.0" x2="96.0" y2="226.0" />
+                  <circle class="viz-dot" cx="96.0" cy="133.4" r="4" style="fill: var(--link); stroke: var(--card); stroke-width: 2;" />
+                </g>
+                <g class="viz-item" tabindex="0" role="img" aria-label="3.63 candidates per business, threshold 0.1: 98.75% of true pairs kept" data-v="98.75% of true pairs kept" data-l="3.63 candidates per business, threshold 0.1">
+                  <rect class="viz-hit" x="99.8" y="12.0" width="9.0" height="224.0" />
+                  <line class="viz-guide" x1="103.6" y1="22.0" x2="103.6" y2="226.0" />
+                  <circle class="viz-dot" cx="103.6" cy="107.2" r="4" style="fill: var(--link); stroke: var(--card); stroke-width: 2;" />
+                </g>
+                <g class="viz-item" tabindex="0" role="img" aria-label="3.76 candidates per business, threshold 0.05: 99.02% of true pairs kept" data-v="99.02% of true pairs kept" data-l="3.76 candidates per business, threshold 0.05">
+                  <rect class="viz-hit" x="108.8" y="12.0" width="25.4" height="224.0" />
+                  <line class="viz-guide" x1="114.0" y1="22.0" x2="114.0" y2="226.0" />
+                  <circle class="viz-dot" cx="114.0" cy="88.5" r="4" style="fill: var(--link); stroke: var(--card); stroke-width: 2;" />
+                </g>
+                <g class="viz-item" tabindex="0" role="img" aria-label="4.25 candidates per business, threshold 0.02: 99.44% of true pairs kept" data-v="99.44% of true pairs kept" data-l="4.25 candidates per business, threshold 0.02">
+                  <rect class="viz-hit" x="134.2" y="12.0" width="41.5" height="224.0" />
+                  <line class="viz-guide" x1="154.4" y1="22.0" x2="154.4" y2="226.0" />
+                  <circle class="viz-dot" cx="154.4" cy="59.9" r="4" style="fill: var(--link); stroke: var(--card); stroke-width: 2;" />
+                </g>
+                <g class="viz-item" tabindex="0" role="img" aria-label="4.77 candidates per business, threshold 0.01: 99.67% of true pairs kept" data-v="99.67% of true pairs kept" data-l="4.77 candidates per business, threshold 0.01">
+                  <rect class="viz-hit" x="175.8" y="12.0" width="40.9" height="224.0" />
+                  <line class="viz-guide" x1="197.1" y1="22.0" x2="197.1" y2="226.0" />
+                  <circle class="viz-dot" cx="197.1" cy="44.3" r="4" style="fill: var(--link); stroke: var(--card); stroke-width: 2;" />
+                </g>
+                <g class="viz-item" tabindex="0" role="img" aria-label="5.25 candidates per business, threshold 0.005: 99.77% of true pairs kept" data-v="99.77% of true pairs kept" data-l="5.25 candidates per business, threshold 0.005">
+                  <rect class="viz-hit" x="216.6" y="12.0" width="43.5" height="224.0" />
+                  <line class="viz-guide" x1="236.2" y1="22.0" x2="236.2" y2="226.0" />
+                  <circle class="viz-dot" cx="236.2" cy="37.5" r="4" style="fill: var(--link); stroke: var(--card); stroke-width: 2;" />
+                </g>
+                <g class="viz-item" tabindex="0" role="img" aria-label="5.84 candidates per business, threshold 0.002 (used): 99.82% of true pairs kept" data-v="99.82% of true pairs kept" data-l="5.84 candidates per business, threshold 0.002 (used)">
+                  <rect class="viz-hit" x="260.2" y="12.0" width="41.3" height="224.0" />
+                  <line class="viz-guide" x1="284.1" y1="22.0" x2="284.1" y2="226.0" />
+                  <circle class="viz-dot" cx="284.1" cy="34.1" r="6" style="fill: var(--link); stroke: var(--card); stroke-width: 2;" />
+                </g>
+                <g class="viz-item" tabindex="0" role="img" aria-label="6.26 candidates per business, threshold 0.001: 99.84% of true pairs kept" data-v="99.84% of true pairs kept" data-l="6.26 candidates per business, threshold 0.001">
+                  <rect class="viz-hit" x="301.5" y="12.0" width="31.3" height="224.0" />
+                  <line class="viz-guide" x1="318.8" y1="22.0" x2="318.8" y2="226.0" />
+                  <circle class="viz-dot" cx="318.8" cy="32.8" r="4" style="fill: var(--link); stroke: var(--card); stroke-width: 2;" />
+                </g>
+                <g class="viz-item" tabindex="0" role="img" aria-label="6.60 candidates per business, threshold 0.0005: 99.85% of true pairs kept" data-v="99.85% of true pairs kept" data-l="6.60 candidates per business, threshold 0.0005">
+                  <rect class="viz-hit" x="332.8" y="12.0" width="28.1" height="224.0" />
+                  <line class="viz-guide" x1="346.8" y1="22.0" x2="346.8" y2="226.0" />
+                  <circle class="viz-dot" cx="346.8" cy="32.1" r="4" style="fill: var(--link); stroke: var(--card); stroke-width: 2;" />
+                </g>
+                <g class="viz-item" tabindex="0" role="img" aria-label="6.95 candidates per business, threshold 0.0002: 99.86% of true pairs kept" data-v="99.86% of true pairs kept" data-l="6.95 candidates per business, threshold 0.0002">
+                  <rect class="viz-hit" x="360.9" y="12.0" width="22.9" height="224.0" />
+                  <line class="viz-guide" x1="375.1" y1="22.0" x2="375.1" y2="226.0" />
+                  <circle class="viz-dot" cx="375.1" cy="31.7" r="4" style="fill: var(--link); stroke: var(--card); stroke-width: 2;" />
+                </g>
+                <g class="viz-item" tabindex="0" role="img" aria-label="7.17 candidates per business, threshold 0.0001: 99.86% of true pairs kept" data-v="99.86% of true pairs kept" data-l="7.17 candidates per business, threshold 0.0001">
+                  <rect class="viz-hit" x="383.8" y="12.0" width="36.2" height="224.0" />
+                  <line class="viz-guide" x1="392.6" y1="22.0" x2="392.6" y2="226.0" />
+                  <circle class="viz-dot" cx="392.6" cy="31.6" r="4" style="fill: var(--link); stroke: var(--card); stroke-width: 2;" />
+                </g>
+                <text x="280.1" y="60.1" text-anchor="middle" style="fill: var(--text); pointer-events: none; font-size: 12px; font-weight: 600;">used: 5.8 candidates, 99.82%</text>
+                <text x="94.9" y="204.5" text-anchor="start" style="fill: var(--text-dim); pointer-events: none; font-size: 11px;">3.4 candidates, 97.4%</text>
+                <text x="236.0" y="262.0" text-anchor="middle" style="fill: var(--text-faint); font-size: 11px;">candidates per business</text>
+            </svg>
+                <figcaption>
+                    Each dot is one pruning threshold, from 0.5 on the left to 0.0001 on the
+                    right. Past about 6 candidates, each extra candidate buys almost nothing.
+                    The union before pruning sits far off this chart: 99.92% at 58 candidates.
+                </figcaption>
+            </figure>
+            <p>
+                The output of this model is the candidate file, and it is exactly the set the
+                rest of the pipeline scores. For comparison, the same e5 model without
+                fine-tuning needs 60 candidates per business to reach 98.7%.
+            </p>
+
+            <h3>3. Scoring Pairs</h3>
+            <p>Each candidate pair gets a wide set of features:</p>
+            <ul>
+                <li>
+                    <strong>Names:</strong> rapidfuzz ratio, partial ratio, token set, token sort
+                    and Jaro-Winkler on the cleaned name, the core name and the raw name;
+                    alias and domain matches; legal form equal or missing; idf-weighted token
+                    overlap.
+                </li>
+                <li>
+                    <strong>A word-swap signal:</strong> among the record&rsquo;s tokens with no
+                    fuzzy partner in the business name, take the smallest idf. If the unmatched
+                    word is common (&ldquo;Seventh&rdquo;), it was probably swapped, which points
+                    to a distractor. If it is rare, it is probably just a typo.
+                </li>
+                <li>
+                    <strong>Addresses:</strong> the same string scores, idf overlap, first house
+                    number equal, number overlap, dropped leading digits (2880 vs 880), the size of
+                    a house number difference, phone digits, and empty-address flags.
+                </li>
+                <li>
+                    <strong>Retrieval:</strong> the four bi-encoder cosines, their ranks in both
+                    directions, and the pruning score.
+                </li>
+                <li>
+                    <strong>Context:</strong> the rank, gap and margin of the main scores within
+                    the business&rsquo;s candidates and within the record&rsquo;s candidates.
+                </li>
+            </ul>
+            <p>
+                On top of that there are two cross-encoders, both
+                <code>microsoft/mdeberta-v3-base</code> (278M parameters). One reads the cleaned
+                text and one reads the raw text, since the raw version still has signals that
+                cleaning throws away. Each is trained for one epoch on 3 million split-A
+                candidate pairs, 40% of them positive, with the negatives coming from the
+                retrieval lists so they are hard. One practical note: recent
+                <code>transformers</code> versions load mdeberta-v3 in fp16, and training it that
+                way gives NaN losses. Loading it in fp32 and training with bf16 autocast works.
+            </p>
+            <p>
+                So what does the stage-1 stacker actually lean on? Grouping its 131 features by
+                where they come from:
+            </p>
+            <figure>
+                <svg class="viz" viewBox="0 0 440 176" role="group" aria-labelledby="imp-title" style="width: 100%; max-width: 560px; display: block; margin: 0 auto; font-family: var(--sans);">
+                <title id="imp-title">Share of the stage-1 stacker's total gain by feature family</title>
+                <rect x="0" y="0" width="440" height="176" rx="14" style="fill: var(--card);" />
+                <line x1="170" y1="12" x2="170" y2="166" style="stroke: var(--hairline); stroke-width: 1;" />
+                <g class="viz-item" tabindex="0" role="img" aria-label="Pruning model score: bi-encoder cosines plus fast string scores: 67.8% of gain" data-v="67.8% of gain" data-l="Pruning model score: bi-encoder cosines plus fast string scores">
+                  <rect class="viz-hit" x="8.0" y="12.0" width="424.0" height="30.0" />
+                  <path class="viz-bar" d="M170.0,18.0 H378.0 Q382.0,18.0 382.0,22.0 V32.0 Q382.0,36.0 378.0,36.0 H170.0 Z" style="fill: var(--link);" />
+                </g>
+                <text x="160.0" y="31.0" text-anchor="end" style="fill: var(--text); pointer-events: none; font-size: 12px;">Pruning score</text>
+                <text x="388.0" y="31.0" text-anchor="start" style="fill: var(--text-dim); pointer-events: none; font-size: 12px;">67.8%</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="mdeberta-v3 cross-encoder on the raw text: 16.5% of gain" data-v="16.5% of gain" data-l="mdeberta-v3 cross-encoder on the raw text">
+                  <rect class="viz-hit" x="8.0" y="42.0" width="424.0" height="30.0" />
+                  <path class="viz-bar" d="M170.0,48.0 H217.5 Q221.5,48.0 221.5,52.0 V62.0 Q221.5,66.0 217.5,66.0 H170.0 Z" style="fill: var(--link);" />
+                </g>
+                <text x="160.0" y="61.0" text-anchor="end" style="fill: var(--text); pointer-events: none; font-size: 12px;">Cross-encoder, raw text</text>
+                <text x="227.5" y="61.0" text-anchor="start" style="fill: var(--text-dim); pointer-events: none; font-size: 12px;">16.5%</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="mdeberta-v3 cross-encoder on the cleaned text: 10.6% of gain" data-v="10.6% of gain" data-l="mdeberta-v3 cross-encoder on the cleaned text">
+                  <rect class="viz-hit" x="8.0" y="72.0" width="424.0" height="30.0" />
+                  <path class="viz-bar" d="M170.0,78.0 H199.3 Q203.3,78.0 203.3,82.0 V92.0 Q203.3,96.0 199.3,96.0 H170.0 Z" style="fill: var(--link);" />
+                </g>
+                <text x="160.0" y="91.0" text-anchor="end" style="fill: var(--text); pointer-events: none; font-size: 12px;">Cross-encoder, cleaned</text>
+                <text x="209.3" y="91.0" text-anchor="start" style="fill: var(--text-dim); pointer-events: none; font-size: 12px;">10.6%</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="14 rank, gap and margin features of the cross-encoder scores: 2.5% of gain" data-v="2.5% of gain" data-l="14 rank, gap and margin features of the cross-encoder scores">
+                  <rect class="viz-hit" x="8.0" y="102.0" width="424.0" height="30.0" />
+                  <path class="viz-bar" d="M170.0,108.0 H173.9 Q177.7,108.0 177.7,111.9 V122.1 Q177.7,126.0 173.9,126.0 H170.0 Z" style="fill: var(--text-faint);" />
+                </g>
+                <text x="160.0" y="121.0" text-anchor="end" style="fill: var(--text); pointer-events: none; font-size: 12px;">Cross-encoder context</text>
+                <text x="183.7" y="121.0" text-anchor="start" style="fill: var(--text-dim); pointer-events: none; font-size: 12px;">2.5%</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="114 string, number, cosine and context features: 2.7% of gain" data-v="2.7% of gain" data-l="114 string, number, cosine and context features">
+                  <rect class="viz-hit" x="8.0" y="132.0" width="424.0" height="30.0" />
+                  <path class="viz-bar" d="M170.0,138.0 H174.4 Q178.4,138.0 178.4,142.0 V152.0 Q178.4,156.0 174.4,156.0 H170.0 Z" style="fill: var(--text-faint);" />
+                </g>
+                <text x="160.0" y="151.0" text-anchor="end" style="fill: var(--text); pointer-events: none; font-size: 12px;">Other 114 features</text>
+                <text x="184.4" y="151.0" text-anchor="start" style="fill: var(--text-dim); pointer-events: none; font-size: 12px;">2.7%</text>
+            </svg>
+                <figcaption>
+                    Share of the stage-1 LightGBM model&rsquo;s total split gain, clean run
+                    (the second run gives the same split to within a point). The pruning
+                    score already combines the bi-encoder cosines with four fast string scores,
+                    so the other 114 hand-built features each add little on their own.
+                </figcaption>
+            </figure>
+
+            <h3>4. Stacking With Group Features</h3>
+            <p>
+                A LightGBM stacker, trained 4-fold on split B, combines everything. Then a
+                second stage adds group features, which come from one observation: <strong>true
+                records agree with each other, and a distractor has a change nobody else
+                shares.</strong> If four records of a business all say house number 1024 and a
+                fifth says 1027, the fifth one is suspicious, even if 1027 is close to what the
+                business itself says.
+            </p>
+            <p>
+                So for every candidate, stage 2 looks at the business&rsquo;s other confident
+                records from stage 1 (out-of-fold predictions, so there is no leakage) and
+                measures how similar the candidate is to them:
+            </p>
+            <pre><code class="language-python">strong = p.filter((pl.col("p") &gt;= 0.5) &amp; pl.col("is_arg")).select("i1", pl.col("i2").alias("j"))
+pairs = p.select("i1", "i2").join(strong, on="i1").filter(pl.col("i2") != pl.col("j"))
+...
+g = pairs.group_by("i1", "i2").agg(
+    pl.col("rc").max().alias("g_rc_max"), pl.col("rc").mean().alias("g_rc_mean"),
+    pl.col("rn").max().alias("g_rn_max"), pl.col("rn").mean().alias("g_rn_mean"),
+    pl.col("ra").max().alias("g_ra_max"), pl.col("ra").mean().alias("g_ra_mean"),
+    pl.col("rnum").filter(pl.col("rnum_ok")).mean().alias("g_num_support"),
+    ...
+)</code></pre>
+            <p>
+                <code>rc</code>, <code>rn</code> and <code>ra</code> are the embedding, name and
+                address similarity between the candidate and each confident sibling, and
+                <code>g_num_support</code> is the share of siblings with the same house number.
+                There is also a feature for whether the business&rsquo;s own house number agrees
+                with its records, which tells the model when the reference record is the noisy
+                one. On the record side, stage 2 adds the probability of the best
+                <em>other</em> business for this record and the margin to it.
+            </p>
+
+            <h3>5. Picking the Final Sets</h3>
+            <p>
+                The stacker gives a probability for each pair. Turning those into lists takes
+                three steps. First, one-to-one: each record is kept only for the business where
+                it scores highest.
+            </p>
+            <pre><code class="language-python">def one_to_one(df):
+    return df.sort(["i2", "p", "i1"], descending=[False, True, False]).unique("i2", keep="first", maintain_order=True)</code></pre>
+            <p>
+                Second, the probabilities are calibrated with isotonic regression on C1. Third,
+                instead of one global threshold, each business gets the set that maximizes its
+                <strong>expected F0.5</strong>. Sort its candidates by probability
+                <em>q</em>. For the top-<em>k</em> set, the expected number of true matches in
+                the set is roughly the sum of their <em>q</em>, and the expected number of true
+                matches overall is the sum of all <em>q</em>. Plug those into the F0.5 formula
+                and try every <em>k</em>. The empty set is also a choice: it scores 1.0 only if
+                there is no true match at all, which has probability &prod;(1 &minus; <em>q</em>).
+            </p>
+            <pre><code class="language-python">d = df.sort(["i1", "q"], descending=[False, True]).with_columns(
+    pl.col("q").cum_sum().over("i1").alias("cs"),
+    pl.col("q").cum_count().over("i1").alias("k"),
+    pl.col("q").sum().over("i1").alias("tot"),
+    (1 - pl.col("q")).log().sum().over("i1").exp().alias("p_empty"),
+)
+d = d.with_columns((1.25 * pl.col("cs") / (pl.col("k") + 0.25 * pl.col("tot"))).alias("ef"))</code></pre>
+            <p>
+                This handles businesses with no match without any special case: when every
+                candidate is weak, the empty set wins. There is also an exact version that
+                computes the full Poisson-binomial expectation on the GPU. Which one to use is
+                decided on C1, and they differ by less than 0.0001.
+            </p>
+
+            <h3>6. Two Runs, and France</h3>
+            <p>
+                The whole pipeline (bi-encoders, cross-encoders, pruning model, stackers) is
+                trained twice with different seeds. For US and India, the stage-2 logits of the
+                two runs are averaged. A pair that one run did not keep as a candidate counts
+                as probability 0.0001 in that run, and the candidate file is the union of both
+                runs&rsquo; candidates, since that is the set the average scores.
+            </p>
+            <p>
+                France is handled differently. Two runs trained the same way disagree on 8% of
+                French output rows, against 0.8% for US and India. The pairs only one run
+                accepts sit right around the point where adding a pair stops paying off under
+                F0.5, and there are no labels to check them against. So for France the final
+                file keeps only <strong>the pairs both runs accept</strong>:
+            </p>
+            <pre><code class="language-python">pp = p1.join(p2, on=["source1_entity_id", "matched_entity_ids"]) if a.mode == "intersect" else pl.concat([p1, p2]).unique()</code></pre>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>Results</h2>
+            <table>
+                <tr><th></th><th>Macro F0.5</th></tr>
+                <tr><td>Final overall score (all test countries)</td><td><strong>0.988216</strong></td></tr>
+                <tr><td>Holdout C1 (US and India)</td><td>0.99254</td></tr>
+                <tr><td>Holdout C2, untouched (US and India)</td><td>0.99219</td></tr>
+                <tr><td>US, C1 / C2</td><td>0.9917 / 0.9914</td></tr>
+                <tr><td>India, C1 / C2</td><td>0.9937 / 0.9934</td></tr>
+            </table>
+            <p>
+                On the holdout, pair-level precision is 0.9993 and recall is 0.977. The
+                pipeline is very careful: it would rather miss a record than claim a wrong one,
+                which is what F0.5 asks for. On the test set, blocking produces about 6.5
+                candidates per business per run.
+            </p>
+            <p>
+                The two cross-country checks (train on one country, score the other) come out at
+                0.986 for US to India and 0.982 for India to US. The fine-tuned bi-encoder
+                features transfer especially well.
+            </p>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>Where It Still Fails</h2>
+            <p>
+                <strong>Legal-form distractors.</strong> The most common wrong merge is a
+                distractor that is the business name plus &ldquo;Inc&rdquo; or &ldquo;LLC&rdquo;
+                at the same address. True records get an added legal form just as often, and
+                sibling records share it about equally often in both cases (4.2% vs 4.0%). I
+                could not find a signal that separates them.
+            </p>
+            <p>
+                <strong>Records with no address.</strong> True pairs with an address are
+                recovered 99.8% of the time. Pairs where the record has no address, only 64%.
+                Most of the misses have a name shared by several businesses in the same country,
+                and the best weak signal I found (the right business has fewer records from the
+                same source) is right only 39% of the time. With F0.5, predicting nothing is the
+                correct call there.
+            </p>
+            <p>
+                <strong>France.</strong> The holdout says about 0.992 for US and India, and the
+                accepted US and India test pairs look just like the holdout ones (same rates of
+                word swaps, number changes, legal-form changes and empty addresses, same mean
+                probability, same 3.4 matches per business). That puts France at roughly 0.96,
+                and it is where most of the leaderboard gap comes from. French addresses end
+                with a long region name that records drop 65% of the time or replace with a
+                department (&ldquo;Nord&rdquo;, &ldquo;Gironde&rdquo;), and 13% of French
+                businesses share an exact address with another one, against 4 to 6% in training.
+                The French errors are mostly pairs the model is confidently wrong about, not
+                threshold choices.
+            </p>
+            <p>If I had more time, these are the things I would try next:</p>
+            <ul>
+                <li>Inject French-style noise into Indian data, train on US, and use that as a closer stand-in for France.</li>
+                <li>Features that combine how many businesses share an address with how their names differ.</li>
+                <li>A dedicated model for French distractor patterns.</li>
+            </ul>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>Where the 24 Hours Go</h2>
+            <p>
+                One full run of the pipeline, from raw TSVs to the two output files, takes just
+                under 8 hours on one GPU. The final output averages two of them, so that is
+                most of a day of GPU time on its own:
+            </p>
+            <figure>
+                <svg class="viz" viewBox="0 0 440 266" role="group" aria-labelledby="time-title" style="width: 100%; max-width: 560px; display: block; margin: 0 auto; font-family: var(--sans);">
+                <title id="time-title">Minutes per stage for one full run on one GPU</title>
+                <rect x="0" y="0" width="440" height="266" rx="14" style="fill: var(--card);" />
+                <line x1="170" y1="12" x2="170" y2="256" style="stroke: var(--hairline); stroke-width: 1;" />
+                <g class="viz-item" tabindex="0" role="img" aria-label="Load + normalize: read the TSVs, clean and transliterate 24M records. 1% of the run: 3m" data-v="3m" data-l="Load + normalize: read the TSVs, clean and transliterate 24M records. 1% of the run">
+                  <rect class="viz-hit" x="8.0" y="12.0" width="424.0" height="30.0" />
+                  <path class="viz-bar" d="M170.0,18.0 H172.4 Q174.9,18.0 174.9,20.4 V33.6 Q174.9,36.0 172.4,36.0 H170.0 Z" style="fill: var(--text-faint);" />
+                </g>
+                <text x="160.0" y="31.0" text-anchor="end" style="fill: var(--text); pointer-events: none; font-size: 12px;">Load + normalize</text>
+                <text x="180.9" y="31.0" text-anchor="start" style="fill: var(--text-dim); pointer-events: none; font-size: 12px;">3m</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="Bi-encoder round 1: train e5-small, encode everything, exact kNN. 15% of the run: 1h 09m" data-v="1h 09m" data-l="Bi-encoder round 1: train e5-small, encode everything, exact kNN. 15% of the run">
+                  <rect class="viz-hit" x="8.0" y="42.0" width="424.0" height="30.0" />
+                  <path class="viz-bar" d="M170.0,48.0 H278.5 Q282.5,48.0 282.5,52.0 V62.0 Q282.5,66.0 278.5,66.0 H170.0 Z" style="fill: var(--link);" />
+                </g>
+                <text x="160.0" y="61.0" text-anchor="end" style="fill: var(--text); pointer-events: none; font-size: 12px;">Bi-encoder round 1</text>
+                <text x="288.5" y="61.0" text-anchor="start" style="fill: var(--text-dim); pointer-events: none; font-size: 12px;">1h 09m</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="Bi-encoder round 2: hard negatives, three views, encode, kNN. 26% of the run: 2h 00m" data-v="2h 00m" data-l="Bi-encoder round 2: hard negatives, three views, encode, kNN. 26% of the run">
+                  <rect class="viz-hit" x="8.0" y="72.0" width="424.0" height="30.0" />
+                  <path class="viz-bar" d="M170.0,78.0 H361.7 Q365.7,78.0 365.7,82.0 V92.0 Q365.7,96.0 361.7,96.0 H170.0 Z" style="fill: var(--link);" />
+                </g>
+                <text x="160.0" y="91.0" text-anchor="end" style="fill: var(--text); pointer-events: none; font-size: 12px;">Bi-encoder round 2</text>
+                <text x="371.7" y="91.0" text-anchor="start" style="fill: var(--text-dim); pointer-events: none; font-size: 12px;">2h 00m</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="Cross-encoder training: two mdeberta-v3 models, 3M pairs each. 17% of the run: 1h 20m" data-v="1h 20m" data-l="Cross-encoder training: two mdeberta-v3 models, 3M pairs each. 17% of the run">
+                  <rect class="viz-hit" x="8.0" y="102.0" width="424.0" height="30.0" />
+                  <path class="viz-bar" d="M170.0,108.0 H296.5 Q300.5,108.0 300.5,112.0 V122.0 Q300.5,126.0 296.5,126.0 H170.0 Z" style="fill: var(--link);" />
+                </g>
+                <text x="160.0" y="121.0" text-anchor="end" style="fill: var(--text); pointer-events: none; font-size: 12px;">Cross-encoder training</text>
+                <text x="306.5" y="121.0" text-anchor="start" style="fill: var(--text-dim); pointer-events: none; font-size: 12px;">1h 20m</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="Union + pruning: candidate union and the LightGBM pruning model. 10% of the run: 46m" data-v="46m" data-l="Union + pruning: candidate union and the LightGBM pruning model. 10% of the run">
+                  <rect class="viz-hit" x="8.0" y="132.0" width="424.0" height="30.0" />
+                  <path class="viz-bar" d="M170.0,138.0 H241.0 Q245.0,138.0 245.0,142.0 V152.0 Q245.0,156.0 241.0,156.0 H170.0 Z" style="fill: var(--text-faint);" />
+                </g>
+                <text x="160.0" y="151.0" text-anchor="end" style="fill: var(--text); pointer-events: none; font-size: 12px;">Union + pruning</text>
+                <text x="251.0" y="151.0" text-anchor="start" style="fill: var(--text-dim); pointer-events: none; font-size: 12px;">46m</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="Pair features: rapidfuzz, idf and number features. 2% of the run: 9m" data-v="9m" data-l="Pair features: rapidfuzz, idf and number features. 2% of the run">
+                  <rect class="viz-hit" x="8.0" y="162.0" width="424.0" height="30.0" />
+                  <path class="viz-bar" d="M170.0,168.0 H180.7 Q184.7,168.0 184.7,172.0 V182.0 Q184.7,186.0 180.7,186.0 H170.0 Z" style="fill: var(--text-faint);" />
+                </g>
+                <text x="160.0" y="181.0" text-anchor="end" style="fill: var(--text); pointer-events: none; font-size: 12px;">Pair features</text>
+                <text x="190.7" y="181.0" text-anchor="start" style="fill: var(--text-dim); pointer-events: none; font-size: 12px;">9m</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="Cross-encoder inference: both cross-encoders on every candidate pair. 28% of the run: 2h 10m" data-v="2h 10m" data-l="Cross-encoder inference: both cross-encoders on every candidate pair. 28% of the run">
+                  <rect class="viz-hit" x="8.0" y="192.0" width="424.0" height="30.0" />
+                  <path class="viz-bar" d="M170.0,198.0 H378.0 Q382.0,198.0 382.0,202.0 V212.0 Q382.0,216.0 378.0,216.0 H170.0 Z" style="fill: var(--link);" />
+                </g>
+                <text x="160.0" y="211.0" text-anchor="end" style="fill: var(--text); pointer-events: none; font-size: 12px;">Cross-encoder inference</text>
+                <text x="388.0" y="211.0" text-anchor="start" style="fill: var(--text-dim); pointer-events: none; font-size: 12px;">2h 10m</text>
+                <g class="viz-item" tabindex="0" role="img" aria-label="Stackers + groups: two-stage LightGBM and group features. 3% of the run: 12m" data-v="12m" data-l="Stackers + groups: two-stage LightGBM and group features. 3% of the run">
+                  <rect class="viz-hit" x="8.0" y="222.0" width="424.0" height="30.0" />
+                  <path class="viz-bar" d="M170.0,228.0 H185.6 Q189.6,228.0 189.6,232.0 V242.0 Q189.6,246.0 185.6,246.0 H170.0 Z" style="fill: var(--text-faint);" />
+                </g>
+                <text x="160.0" y="241.0" text-anchor="end" style="fill: var(--text); pointer-events: none; font-size: 12px;">Stackers + groups</text>
+                <text x="195.6" y="241.0" text-anchor="start" style="fill: var(--text-dim); pointer-events: none; font-size: 12px;">12m</text>
+            </svg>
+                <figcaption>
+                    Minutes per stage for one clean run, taken from its log. The blue bars are
+                    transformer training and inference, 85% of the 7h 49m total. Everything
+                    else, including all of the LightGBM work, fits in about 70 minutes.
+                </figcaption>
+            </figure>
+            <p>
+                That is why every stage writes its output to disk and skips work that is
+                already done. If a job dies halfway, rerunning the same command picks up from
+                the last finished stage instead of costing hours.
+            </p>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>Try It</h2>
+            <p>
+                You will need the competition dataset, a Linux machine with one GPU with at
+                least 40 GB of memory, about 100 GB of RAM and 150 GB of free disk.
+            </p>
+            <pre><code class="language-bash">git clone https://github.com/ArneshBanerjee/amazon-ml-challenge-2026-entity-resolution
+cd amazon-ml-challenge-2026-entity-resolution
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements.txt \
+    --extra-index-url https://download.pytorch.org/whl/cu126 --index-strategy unsafe-best-match
+
+# two runs, averaged (the final output)
+PY=$PWD/.venv/bin/python bash src/run_ensemble.sh /path/to/dataset /path/to/output</code></pre>
+            <p>
+                One run takes 8 to 10 hours on one GPU, most of it transformer training and
+                inference. Every stage writes its output to disk and skips work that is already
+                done, so if the machine goes down you can run the same command again and it
+                continues where it stopped. <code>run_all.sh</code> does a single run in about
+                half the time.
+            </p>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>Credits</h2>
+            <p>
+                The challenge and dataset are from the Amazon ML Challenge 2026. The models are
+                <code>intfloat/multilingual-e5-small</code> and
+                <code>microsoft/mdeberta-v3-base</code>,
+                both MIT licensed, along with LightGBM, polars, rapidfuzz, PyTorch and
+                transformers. No external data was used.
+            </p>
+            <p>
+                Code:
+                <a href="https://github.com/ArneshBanerjee/amazon-ml-challenge-2026-entity-resolution">github.com/ArneshBanerjee/amazon-ml-challenge-2026-entity-resolution</a>
+                (MIT)
+                <br />
+                Author:
+                <a href="https://arneshbanerjee.dev/">arneshbanerjee.dev</a>
+                &middot; Contact:
+                <span
+                    class="email-copy"
+                    data-email="arneshbanerjee24@gmail.com"
+                    role="button"
+                    tabindex="0"
+                    >arneshbanerjee24 [at] gmail [dot] com</span
+                >
+            </p>
+        </article>
+
+                <section class="discuss" id="comments" aria-labelledby="h-comments">
+                    <div class="sec-head"><h2 id="h-comments">Comments</h2></div>
+                    <p>Sign in with GitHub, Google or Discord to leave a comment.</p>
+                    <div id="comments-thread">
+                        <div id="cm-auth"><p class="meta">Loading comments&hellip;</p></div>
+                        <form id="cm-form" hidden>
+                            <textarea id="cm-message" rows="3" maxlength="500" placeholder="Leave a comment (500 characters at most)" required></textarea>
+                            <button type="submit" class="gb-btn gb-btn-primary">Post comment</button>
+                        </form>
+                        <div id="cm-entries"></div>
+                    </div>
+                </section>
+
+                <footer class="post-end">
+                    <a href="/">&larr; Arnesh Banerjee</a>
+                    <a href="/#writing">More writing</a>
+                </footer>
+            </main>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+        <script defer src="/site.js"></script>
+        <script defer src="/blog.js"></script>
+        <script defer src="/fx.js"></script>
+    </body>
+</html>

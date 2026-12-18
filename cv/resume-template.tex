@@ -1,0 +1,190 @@
+%-------------------------------------------------------------------------------
+% One-Page Resume Template (LaTeX)
+%
+% Shared by: Arnesh Banerjee (https://arneshbanerjee.dev)
+% Layout adapted from Jake Gutierrez's resume template
+%   https://github.com/jakegut/resume  (based on https://github.com/sb2nov/resume)
+% License: MIT
+%
+% HOW TO USE
+%   Overleaf : New Project > Blank Project, paste this file in, then click
+%              Recompile (the default pdfLaTeX compiler works).
+%   Locally  : pdflatex resume-template.tex
+%              (needs a TeX distribution with the fontawesome5 package,
+%              e.g. a full TeX Live or MiKTeX install)
+%
+% QUICK TIPS
+%   - Replace all the placeholder text below with your own details.
+%   - Delete any section or entry you don't need; copy a block to add one.
+%   - List entries most-recent first, and keep the whole thing to one page.
+%   - Special characters need a backslash: \%  \&  \$  \#  \_
+%   - Wrap key numbers in \textbf{...} so they stand out.
+%-------------------------------------------------------------------------------
+
+\documentclass[letterpaper,11pt]{article}   % use a4paper instead of letterpaper outside North America
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage{fontawesome5}
+\input{glyphtounicode}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Margins
+\addtolength{\oddsidemargin}{-0.6in}
+\addtolength{\textwidth}{1.19in}
+\addtolength{\topmargin}{-0.75in}
+\addtolength{\textheight}{1.5in}
+
+\urlstyle{same}
+\raggedbottom
+\raggedright
+
+% Section headings: small caps with a rule underneath
+\titleformat{\section}{
+  \scshape\raggedright\large\bfseries
+}{}{0em}{}[\color{black}\titlerule]
+\titlespacing*{\section}{0pt}{3pt}{3pt}
+
+% Makes the PDF text machine-readable (helps with ATS / applicant tracking systems)
+\pdfgentounicode=1
+
+%-------------------------------------------------------------------------------
+% CUSTOM COMMANDS
+%-------------------------------------------------------------------------------
+
+% One bullet point
+%   \resumeItem{Text of the bullet}
+\newcommand{\resumeItem}[1]{
+  \item\small{{#1 \vspace{1.5pt}}}
+}
+
+% Two-line heading for education and experience entries
+%   \resumeSubheading{Organization}{Dates}{Role or degree}{Location}
+\newcommand{\resumeSubheading}[4]{
+  \item
+  \begin{tabular*}{\textwidth}{l@{\extracolsep{\fill}}r}
+    \textbf{#1} & \textbf{\small #2} \\
+    \textit{\small#3} & \textit{\small #4} \\
+  \end{tabular*}\vspace{-2pt}
+}
+
+% One-line heading for projects
+%   \resumeProjectHeading{Name | tech stack}{Link shown on the right}
+\newcommand{\resumeProjectHeading}[2]{
+  \item
+  \begin{tabular*}{\textwidth}{l@{\extracolsep{\fill}}r}
+    \small#1 & \textbf{\small #2}
+  \end{tabular*}\vspace{-1pt}
+}
+
+\renewcommand\labelitemi{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\setlist[itemize]{topsep=1pt, itemsep=1pt, parsep=1pt, partopsep=0pt}
+
+%-------------------------------------------------------------------------------
+\begin{document}
+
+%----------HEADING----------
+% Remove any contact item you don't want to show, along with its \quad.
+\begin{center}
+    {\huge \scshape Your Name} \\ \vspace{2pt}
+    Your Title (e.g. Software Engineer) \\ \vspace{2pt}
+    \small
+    \faPhone\ +1 555 123 4567 \quad
+    \faEnvelope\ \href{mailto:you@example.com}{you@example.com} \quad
+    \faLinkedin\ \href{https://linkedin.com/in/your-handle}{your-handle} \quad
+    \faGithub\ \href{https://github.com/your-username}{your-username} \quad
+    \faGlobe\ \href{https://yourwebsite.com/}{portfolio}
+\end{center}
+
+%-----------EDUCATION-----------
+\section{Education}
+\begin{itemize}[leftmargin=0in, label={}]
+
+\resumeSubheading
+  {University Name}{Month Year -- Month Year}
+  {Degree in Major, GPA: X.XX}{City, Country}
+
+\end{itemize}
+
+%-----------EXPERIENCE-----------
+% Rename this to "Work Experience" or "Research Experience" if you like.
+% Each entry: \resumeSubheading{Organization}{Dates}{Role, team or advisor}{Location}
+\section{Experience}
+\begin{itemize}[leftmargin=0in, label={}]
+
+\resumeSubheading
+  {Company or Lab Name}{Month Year -- Present}
+  {Your Role, Team Name or with Supervisor Name}{City, Country}
+\begin{itemize}
+  \resumeItem{Start each bullet with a strong action verb (Built, Designed, Led, Reduced) and say what you did, how you did it and what it achieved.}
+  \resumeItem{Back up results with numbers in bold, e.g.\ cut API latency by \textbf{40\%} or served \textbf{10,000+} daily users, so a recruiter can spot them at a glance.}
+  \resumeItem{Name the specific tools and methods you used (e.g.\ PyTorch, Kubernetes, A/B testing) so readers and keyword filters both pick them up.}
+\end{itemize}
+
+\vspace{2pt}
+\resumeSubheading
+  {Previous Company or Lab}{Month Year -- Month Year}
+  {Your Role, Team Name or with Supervisor Name}{City, Country or Remote}
+\begin{itemize}
+  \resumeItem{Aim for two to four bullets per role, each one or two lines long; give your most recent and relevant roles the most space.}
+  \resumeItem{Focus on outcomes rather than duties: ``Shipped a feature used by \textbf{3} teams'' reads better than ``Responsible for features''.}
+\end{itemize}
+
+\end{itemize}
+
+%-----------PROJECTS-----------
+% Each entry: \resumeProjectHeading{\textbf{...Name...} $|$ tech stack}{link}
+% Use \faGithub\ Code for a repository or \faGlobe\ for a live site.
+\section{Projects}
+\begin{itemize}[leftmargin=0in, label={}]
+
+\resumeProjectHeading
+{\textbf{\normalsize{\underline{Project Name}}} $|$ \footnotesize{Python, PyTorch, Docker}}{\href{https://github.com/your-username/project}{\faGithub\ Code}}
+\begin{itemize}
+  \resumeItem{Describe what the project does and the hardest technical problem you solved while building it.}
+  \resumeItem{End with a concrete result, e.g.\ \textbf{2$\times$} faster than the baseline, \textbf{95\%} accuracy or \textbf{500+} GitHub stars.}
+\end{itemize}
+
+\vspace{2pt}
+\resumeProjectHeading
+{\textbf{\normalsize{\underline{Another Project}}} $|$ \footnotesize{TypeScript, React, PostgreSQL}}{\href{https://yourproject.com/}{\faGlobe\ yourproject.com}}
+\begin{itemize}
+  \resumeItem{For a live product, mention real usage such as users, visits or downloads, and link to the site on the right.}
+\end{itemize}
+
+\end{itemize}
+
+%-----------PUBLICATIONS-----------
+% Delete this section if you have no publications.
+% Bold your own name in the author list.
+\section{Publications}
+\begin{itemize}[leftmargin=0.15in]
+  \resumeItem{A.\ Coauthor, \textbf{Y.\ Name}, B.\ Coauthor. \textit{Title of Your Paper.} \textbf{Venue Year}. [Accepted / Under Review]}
+\end{itemize}
+
+%-----------TECHNICAL SKILLS-----------
+% Edit the labels freely; each line ends with \\ except the last.
+\section{Technical Skills}
+\begin{itemize}[leftmargin=0in, label={}]
+\small{\item{
+\textbf{Languages:} Python, C++, Java, JavaScript, SQL \\
+\textbf{Frameworks \& Tools:} PyTorch, Scikit-learn, React, FastAPI, Docker, Git \\
+\textbf{Achievements:} Awards, certifications, open-source contributions or leadership roles (\href{https://github.com/your-username}{\underline{link}})
+}}
+\end{itemize}
+
+\end{document}

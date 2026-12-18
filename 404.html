@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Page not found · Arnesh Banerjee</title>
+        <meta name="description" content="That page does not exist on arneshbanerjee.dev." />
+        <link rel="canonical" href="https://arneshbanerjee.dev/404.html" />
+        <meta name="color-scheme" content="dark light" />
+        <meta name="theme-color" content="#0a0a0a" />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Arnesh Banerjee" />
+        <meta property="og:title" content="Page not found" />
+        <meta property="og:description" content="That page does not exist on arneshbanerjee.dev." />
+        <meta property="og:url" content="https://arneshbanerjee.dev/404.html" />
+        <meta property="og:image" content="https://arneshbanerjee.dev/assets/cards/404.png" />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Page not found" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content="https://arneshbanerjee.dev/assets/cards/404.png" />
+        <script>
+            try {
+                var t = localStorage.getItem("theme");
+                if (t === "light") document.documentElement.setAttribute("data-theme", "light");
+            } catch (e) {}
+            try {
+                if (sessionStorage.getItem("seen")) document.documentElement.classList.add("no-intro");
+                else sessionStorage.setItem("seen", "1");
+            } catch (e) {}
+        </script>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&amp;family=Geist+Mono:wght@400..500&amp;display=swap" />
+        <link rel="icon" href="/favicon.ico?v=3" sizes="32x32" />
+        <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+        <link rel="stylesheet" href="/styles.css" />
+        <link rel="stylesheet" href="/fx.css" />
+    </head>
+    <body>
+        <div class="page">
+            <header class="top">
+                <a class="wordmark" href="/" aria-label="Arnesh Banerjee, home">arnesh</a>
+                <button class="theme-toggle" type="button" aria-label="Switch between light and dark">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.4" /><path class="disc" d="M8 1.75a6.25 6.25 0 0 1 0 12.5Z" fill="currentColor" /></svg>
+                </button>
+            </header>
+            <nav class="dock" aria-label="Site">
+                <span class="dock-glider" aria-hidden="true"></span>
+                <a href="/">Home</a>
+                <a href="/#writing">Writing</a>
+                <a href="/guestbook.html">Guestbook</a>
+            </nav>
+
+            <main class="lost">
+                <header class="page-head rise">
+                    <h1 class="page-title">404</h1>
+                    <p class="page-sub">The link is broken, or the page moved.</p>
+                    <div class="links">
+                        <a class="chip solid" href="/">Back home</a>
+                        <a class="chip" href="/#projects">Projects</a>
+                        <a class="chip" href="/#writing">Writing</a>
+                    </div>
+                </header>
+            </main>
+        </div>
+
+        <script defer src="/site.js"></script>
+        <script defer src="/fx.js"></script>
+    </body>
+</html>

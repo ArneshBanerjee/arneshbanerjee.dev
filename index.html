@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Arnesh Banerjee</title>
+        <meta
+            name="description"
+            content="I work on machine learning and AI, from deep learning and reinforcement learning to LLMs, computer vision and AI safety, with research at IIT Kharagpur, Jadavpur University and NJIT."
+        />
+        <link rel="canonical" href="https://arneshbanerjee.dev/" />
+        <meta name="color-scheme" content="dark light" />
+        <meta name="theme-color" content="#0a0a0a" />
+
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Arnesh Banerjee" />
+        <meta property="og:title" content="Arnesh Banerjee" />
+        <meta
+            property="og:description"
+            content="I work on machine learning and AI, from deep learning and reinforcement learning to LLMs, computer vision and AI safety, with research at IIT Kharagpur, Jadavpur University and NJIT."
+        />
+        <meta property="og:url" content="https://arneshbanerjee.dev/" />
+        <meta property="og:image" content="https://arneshbanerjee.dev/assets/cards/index.png" />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Arnesh Banerjee, machine learning and software engineering" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Arnesh Banerjee" />
+        <meta
+            name="twitter:description"
+            content="I work on machine learning and AI, from deep learning and reinforcement learning to LLMs, computer vision and AI safety, with research at IIT Kharagpur, Jadavpur University and NJIT."
+        />
+        <meta name="twitter:image" content="https://arneshbanerjee.dev/assets/cards/index.png" />
+
+        <script>
+            try {
+                var t = localStorage.getItem("theme");
+                if (t === "light") document.documentElement.setAttribute("data-theme", "light");
+            } catch (e) {}
+            try {
+                if (sessionStorage.getItem("seen")) document.documentElement.classList.add("no-intro");
+                else sessionStorage.setItem("seen", "1");
+            } catch (e) {}
+        </script>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&amp;family=Geist+Mono:wght@400..500&amp;display=swap" />
+        <link rel="icon" href="/favicon.ico?v=3" sizes="32x32" />
+        <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+        <link rel="stylesheet" href="/styles.css" />
+        <link rel="stylesheet" href="/fx.css" />
+    </head>
+    <body>
+        <div class="page">
+            <header class="top">
+                <a class="wordmark" href="/" aria-label="Arnesh Banerjee, home">arnesh</a>
+                <button class="theme-toggle" type="button" aria-label="Switch between light and dark">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.4" /><path class="disc" d="M8 1.75a6.25 6.25 0 0 1 0 12.5Z" fill="currentColor" /></svg>
+                </button>
+            </header>
+            <nav class="dock" aria-label="Site">
+                <span class="dock-glider" aria-hidden="true"></span>
+                <a href="#experience">Work</a>
+                <a href="#projects">Projects</a>
+                <a class="hide-sm" href="#research">Research</a>
+                <a href="#open-source">OSS</a>
+                <a href="#writing">Writing</a>
+                <a class="hide-sm" href="#guestbook">Guestbook</a>
+            </nav>
+
+            <main>
+                <section class="hero" aria-label="About">
+                    <div class="id rise">
+                        <span class="avatar" aria-hidden="true">
+                            <svg viewBox="0 -760 1060 790"><path d="M89 9Q53 9 33-22Q13-53 13-113Q13-170 29-227.5Q45-285 73-337Q101-389 136.5-429Q172-469 211.5-492.5Q251-516 290-516Q309-516 326-508.5Q343-501 354-485Q360-476 366-476Q372-476 378-485Q389-501 396-505.5Q403-510 409-510Q422-510 419-496L330-113Q315-48 350-48Q373-48 391.5-79Q410-110 429-175Q432-186 442-186Q449-186 451-180Q453-174 451-166Q432-72 400-31.5Q368 9 323 9Q284 9 267.5-24Q251-57 264-114L277-169Q279-176 274.5-177Q270-178 267-172Q212-71 169.5-31Q127 9 89 9ZM114-42Q138-42 167-71Q196-100 224.5-146Q253-192 277-245Q301-298 315.5-347Q330-396 330-430Q330-491 287-491Q261-491 232-467.5Q203-444 176.5-404Q150-364 128.5-313.5Q107-263 94-208.5Q81-154 81-102Q81-67 89.5-54.5Q98-42 114-42ZM610 9Q576 9 549.5-9.5Q523-28 512.5-65.5Q502-103 515-159L627-640Q632-658 627.5-665Q623-672 609-673L579-676Q564-677 566-689Q568-698 580-700Q616-706 644-714.5Q672-723 689-737Q697-743 704-743Q716-743 713-728L622-335Q621-328 625-327Q629-326 632-332Q687-437 730.5-476.5Q774-516 812-516Q849-516 870.5-485Q892-454 892-394Q892-337 875.5-279.5Q859-222 830.5-170Q802-118 765.5-78Q729-38 689-14.5Q649 9 610 9ZM613-16Q639-16 668-39.5Q697-63 724.5-102.5Q752-142 774-191.5Q796-241 809-293.5Q822-346 822-395Q822-433 814-448.5Q806-464 786-464Q764-464 736-437Q708-410 679-365.5Q650-321 625-269Q600-217 585-166.5Q570-116 570-77Q570-16 613-16Z" fill="currentColor" stroke="currentColor" stroke-width="16" stroke-linejoin="round" /><path class="glyph-dot" d="M977 9Q956 9 943-4.5Q930-18 930-38Q930-64 948-80Q966-96 986-96Q1006-96 1019.5-82.5Q1033-69 1033-49Q1033-23 1015-7Q997 9 977 9Z" /></svg>
+                            <img src="https://github.com/ArneshBanerjee.png?size=128" alt="" width="64" height="64" decoding="async" onerror="this.remove()" />
+                        </span>
+                        <div>
+                            <h1 class="name">Arnesh Banerjee</h1>
+                            <p class="role">Member of Technical Staff at Gen.new</p>
+                        </div>
+                    </div>
+
+                    <div class="lede rise" style="--i: 2">
+                        <p>
+                            I&rsquo;m a Member of Technical Staff at
+                            <a href="https://gen.new">Gen.new</a> and a final-year computer science
+                            engineering student with a minor in data science.
+                        </p>
+                        <p>
+                            I'm currently interning at IIT KGP, and I've previously interned at JU and
+                            NJIT. On the side, I launched
+                            <a href="#project-mlcode">MLCode</a>, made
+                            <a href="https://github.com/ArneshBanerjee/gpt2.s">GPT-2</a> in assembly,
+                            implemented the training pipeline for
+                            <a href="/blog/kimi-k3-for-all.html">Kimi&nbsp;K3</a> from scratch, and
+                            contribute to <a href="#open-source">open source</a>.
+                        </p>
+                    </div>
+
+                    <div class="stats rise" style="--i: 3">
+                        <a class="stat" style="--tone: #a371f7" href="#open-source">
+                            <span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.734 5.734 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218ZM4.25 13.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm8.5-4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z" /></svg></span>
+                            <span class="stat-n" data-stat="prs">39</span>
+                            <span class="stat-l">pull requests merged upstream</span>
+                        </a>
+                        <a class="stat" style="--tone: #58a6ff" href="#research">
+                            <span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M3.75 1.75h5.5l3 3v9.5h-8.5Z" /><path d="M9 1.75V5h3.25M6 8.5h4M6 11h4" /></svg></span>
+                            <span class="stat-n">4</span>
+                            <span class="stat-l">papers and preprints</span>
+                        </a>
+                        <a class="stat" style="--tone: #3fb950" href="#contributions">
+                            <span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.25" /><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.25" opacity=".5" /><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.25" opacity=".5" /><rect x="9" y="9" width="5.5" height="5.5" rx="1.25" /></svg></span>
+                            <span class="stat-n" data-stat="contrib">1,582</span>
+                            <span class="stat-l">GitHub contributions in the last year</span>
+                        </a>
+                        <a class="stat" style="--tone: #f0883e" href="/blog/kimi-k3-for-all.html">
+                            <span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="3.75" y="3.75" width="8.5" height="8.5" rx="1.5" /><path d="M6.25 1.5v2.25M9.75 1.5v2.25M6.25 12.25v2.25M9.75 12.25v2.25M1.5 6.25h2.25M1.5 9.75h2.25M12.25 6.25h2.25M12.25 9.75h2.25" /></svg></span>
+                            <span class="stat-n">1.27B</span>
+                            <span class="stat-l">param model trained on my K3 pipeline</span>
+                        </a>
+                    </div>
+
+                    <div class="links rise" style="--i: 4">
+                        <a class="chip solid" href="/cv/Arnesh_Resume.pdf">Resume <span class="arrow" aria-hidden="true">&#8599;</span></a>
+                        <button class="chip" type="button" data-copy="arneshbanerjee24@gmail.com" title="arneshbanerjee24@gmail.com">
+                            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.75" /><path d="m2.5 4.5 5.5 4 5.5-4" /></svg>
+                            <span class="label-copy">Email</span>
+                        </button>
+                        <a class="icon-link" href="https://github.com/ArneshBanerjee" aria-label="GitHub" title="GitHub">
+                            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" /></svg>
+                        </a>
+                        <a class="icon-link" href="https://www.linkedin.com/in/arnesh24/" aria-label="LinkedIn" title="LinkedIn">
+                            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.6 5.5H.9V15h2.7V5.5ZM2.25 1a1.57 1.57 0 1 0 0 3.13 1.57 1.57 0 0 0 0-3.13ZM15.1 9.6c0-2.62-1.4-3.84-3.27-3.84-1.5 0-2.18.83-2.55 1.41V5.5H6.58c.04.76 0 9.5 0 9.5h2.7V9.7c0-.24.02-.48.09-.65.19-.48.63-.98 1.37-.98.96 0 1.35.73 1.35 1.8V15h2.7V9.6Z" /></svg>
+                        </a>
+                        <a class="icon-link" href="https://scholar.google.com/citations?user=BzV2n8cAAAAJ&amp;hl=en" aria-label="Scholar" title="Scholar">
+                            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5 1 6.25 8 10l7-3.75L8 2.5Z" /><path d="M3.75 7.75v3.5C5 12.6 6.4 13.25 8 13.25s3-.65 4.25-2V7.75" /></svg>
+                        </a>
+                        <a class="icon-link" href="https://x.com/Arnesh_24" aria-label="X" title="X">
+                            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M12.6 1h2.45l-5.35 6.1L16 15h-4.93l-3.86-5.04L2.79 15H.34l5.72-6.53L0 1h5.05l3.49 4.61L12.6 1Zm-.86 12.55h1.36L4.32 2.38H2.87l8.87 11.17Z" /></svg>
+                        </a>
+                    </div>
+                </section>
+
+                <section class="sec rise" style="--i: 5" id="experience" aria-labelledby="h-exp">
+                    <div class="sec-head"><h2 id="h-exp">Experience<span class="count">5</span></h2></div>
+                    <div class="rows">
+                        <details class="row">
+                            <summary>
+                                <img class="logo" src="/assets/logos/gen-new.png" alt="" width="36" height="36" />
+                                <div>
+                                    <div class="row-head">
+                                        <span class="row-title">Gen.new</span>
+                                        <span class="row-when">Nov 2026 &ndash; now<span class="toggle-icon" aria-hidden="true"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3.75 3 3 3-3" /></svg></span></span>
+                                    </div>
+                                    <p class="row-sub">Member of Technical Staff, full-time</p>
+                                    <p class="row-text">
+                                        Inference and model work for an early-stage AI agent product, from
+                                        local and cloud model routing to small on-device models.
+                                    </p>
+                                </div>
+                            </summary>
+                            <div class="detail">
+                                <ul>
+                                    <li>Own the inference strategy: routing between local and cloud models, and the cost and latency trade-offs.</li>
+                                    <li>Build model evaluation and inference pipelines, and integrate LLM providers into the product.</li>
+                                    <li>Research and train small models for on-device and low-cost inference.</li>
+                                    <li>Work on agent reliability, safety checks and privacy features.</li>
+                                </ul>
+                            </div>
+                        </details>
+
+                        <details class="row">
+                            <summary>
+                                <img class="logo" src="/assets/logos/iit-kgp.png" alt="" width="36" height="36" />
+                                <div>
+                                    <div class="row-head">
+                                        <span class="row-title">IIT Kharagpur</span>
+                                        <span class="row-when">May 2026 &ndash; now<span class="toggle-icon" aria-hidden="true"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3.75 3 3 3-3" /></svg></span></span>
+                                    </div>
+                                    <p class="row-sub">Summer research intern(GRISHMA), with Dr. Sourangshu Bhattacharya</p>
+                                    <p class="row-text">
+                                        A multi-omic network for head-and-neck cancer, where DNA methylation
+                                        alone tells oral from non-oral tumour origin at
+                                        <span class="num">0.937</span> accuracy.
+                                        Selected as one of 200 students accepted to the GRISHMA internship from all over India.
+                                    </p>
+                                </div>
+                            </summary>
+                            <div class="detail">
+                                <ul>
+                                    <li>Benchmarked an improved MoXGATE multi-omic network (0.827 to 0.927 accuracy) against LightGBM on 6 TCGA data types from 528 head-and-neck cancer patients, across all 63 data-type combinations (2,040 models per pipeline).</li>
+                                    <li>Showed that DNA methylation alone predicts oral vs. non-oral tumour origin at 0.937 accuracy.</li>
+                                    <li>Explained the model with TreeSHAP: 87% of its decision traces to methylation probes in the developmental HOX and PITX2 genes, and a 50-probe signature keeps 0.935 accuracy.</li>
+                                    <li>Ruled out HPV and hospital confounds, with 16 of 16 HPV-negative laryngeal tumours correct.</li>
+                                </ul>
+                                <p class="row-meta">
+                                    <a href="https://cse.iitkgp.ac.in/~sourangshu/">Advisor</a>
+                                    <a href="/certificates/iit-kgp-grishma-2026-offer-letter.pdf">Offer letter</a>
+                                    <a href="/certificates/kriti-grishma-certificate.pdf">Certificate</a>
+                                    <a href="/certificates/iit-kgp-dept-certificate.pdf">Department certificate</a>
+                                </p>
+                            </div>
+                        </details>
+
+                        <details class="row">
+                            <summary>
+                                <img class="logo" src="/assets/logos/ju-logo.svg" alt="" width="36" height="36" />
+                                <div>
+                                    <div class="row-head">
+                                        <span class="row-title">Jadavpur University</span>
+                                        <span class="row-when">Nov 2025 &ndash; May 2026<span class="toggle-icon" aria-hidden="true"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3.75 3 3 3-3" /></svg></span></span>
+                                    </div>
+                                    <p class="row-sub">Research intern, CMATER Lab, with Prof. Debotosh Bhattacharjee</p>
+                                    <p class="row-text">
+                                        A hybrid CNN-Transformer that segments breast thermograms at
+                                        <span class="num">0.9716</span> Dice.
+                                    </p>
+                                </div>
+                            </summary>
+                            <div class="detail">
+                                <ul>
+                                    <li>ResNet-34 encoder, ASPP, a Transformer bottleneck and SE-gated skips, trained with a differentiable Chan-Vese loss: 0.9716 Dice and 0.9463 IoU on DMR-IR (357 thermograms, 119 patients), patient-stratified 5-fold.</li>
+                                    <li>Benchmarked against Attention U-Net, UNet++, DeepLabV3+ and TransUNet on five metrics. All reach about 0.97 Dice (p &gt; 0.05), which shows the annotations are the ceiling.</li>
+                                    <li>Added robustness tests (label noise, augmentation, smaller training sets) and explainability (Grad-CAM, attention maps, MC-dropout uncertainty) for clinicians.</li>
+                                </ul>
+                                <p class="row-meta">
+                                    <a href="https://scholar.google.com/citations?user=hI7_HFMAAAAJ&amp;hl=en">Advisor</a>
+                                    <a href="/certificates/cmater-internship-certificate.pdf">Certificate</a>
+                                </p>
+                            </div>
+                        </details>
+
+                        <details class="row">
+                            <summary>
+                                <img class="logo" src="/assets/logos/njit-logo.png" alt="" width="36" height="36" />
+                                <div>
+                                    <div class="row-head">
+                                        <span class="row-title">New Jersey Institute of Technology</span>
+                                        <span class="row-when">Jun 2025 &ndash; Nov 2025<span class="toggle-icon" aria-hidden="true"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3.75 3 3 3-3" /></svg></span></span>
+                                    </div>
+                                    <p class="row-sub">Summer research intern, Learning-based Decision Making Lab, with Dr. Arnob Ghosh</p>
+                                    <p class="row-text">
+                                        A semantic safety cost model for LLM alignment that agrees with human
+                                        safety judgments <span class="num">92%</span> of the time.
+                                    </p>
+                                </div>
+                            </summary>
+                            <div class="detail">
+                                <ul>
+                                    <li>Built a 2,500-pair safety dataset (benign, context-sensitive and jailbreak prompts) and fine-tuned the last six layers of LLaMA-2-7B-chat into the cost model.</li>
+                                    <li>Scored 0.91 to 0.96 on XS-Test, against 0.07 to 0.32 for Safe-RLHF, so it does not refuse on keywords alone.</li>
+                                    <li>The trained policy flags unsafe responses 5&times; more efficiently than Safe-RLHF and wins 60% of head-to-head comparisons (+70 Elo) against SACPO. Co-author of the preprint.</li>
+                                </ul>
+                                <p class="row-meta">
+                                    <a href="https://sites.google.com/site/arnob008/">Advisor</a>
+                                    <a href="https://arxiv.org/abs/2510.03520">Paper</a>
+                                    <a href="/certificates/njit-certificate.pdf">Certificate</a>
+                                </p>
+                            </div>
+                        </details>
+
+                        <details class="row">
+                            <summary>
+                                <img class="logo" src="/assets/logos/hitk.jpeg" alt="" width="36" height="36" />
+                                <div>
+                                    <div class="row-head">
+                                        <span class="row-title">Heritage Institute of Technology</span>
+                                        <span class="row-when">Oct 2024 &ndash; Mar 2025<span class="toggle-icon" aria-hidden="true"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3.75 3 3 3-3" /></svg></span></span>
+                                    </div>
+                                    <p class="row-sub">Undergraduate researcher, with Ms. Arpita Talukdar</p>
+                                    <p class="row-text">
+                                        Feature selection for breast cancer diagnosis and recurrence, with
+                                        <span class="num">97.77%</span> diagnosis accuracy.
+                                    </p>
+                                </div>
+                            </summary>
+                            <div class="detail">
+                                <ul>
+                                    <li>Reached 97.77% accuracy on WDBC for diagnosis (logistic regression, 13 features) and 93.67% on WPBC for recurrence (SVM, 18 features), with RFE and SFS wrapper feature selection.</li>
+                                    <li>Compared five classifiers (random forest, SVM, logistic regression, MLP and XGBoost) with SMOTE class balancing and grid search, under stratified 10-fold cross-validation.</li>
+                                    <li>Identified the nuclear features that best predict malignancy and recurrence: texture, concavity, symmetry and fractal dimension.</li>
+                                </ul>
+                                <p class="row-meta">
+                                    <a href="https://www.heritageit.edu/CSE_DSc.aspx">Advisor</a>
+                                    <a href="#research">Paper</a>
+                                    <a href="/certificates/agc-2026-certificate.pdf">Certificate</a>
+                                </p>
+                            </div>
+                        </details>
+                    </div>
+                </section>
+
+                <section class="sec" id="projects" aria-labelledby="h-proj">
+                    <div class="sec-head"><h2 id="h-proj">Projects<span class="count">4</span></h2></div>
+                    <div class="projects">
+                        <article class="proj" id="project-mlcode">
+                            <div class="proj-media">
+                                <img src="/assets/projects/mlcode-softmax.jpg" alt="The MLCode softmax exercise beside its browser-based Python notebook" width="1120" height="600" loading="lazy" />
+                            </div>
+                            <div class="proj-body">
+                                <div class="proj-head">
+                                    <h3 class="proj-title"><a href="https://mlcode.tech/">MLCode</a></h3>
+                                    <span class="tags">Next.js &middot; Monaco Editor &middot; Python</span>
+                                </div>
+                                <p class="proj-text">
+                                    A free machine learning workbench with short lessons, daily coding
+                                    challenges, and guided notebook projects. Implement algorithms in Python
+                                    and get test feedback in your browser.
+                                </p>
+                                <p class="row-meta">
+                                    <a href="https://mlcode.tech/">Visit mlcode.tech</a>
+                                    <a href="https://mlcode.tech/problems/softmax">Try the softmax exercise</a>
+                                </p>
+                            </div>
+                        </article>
+
+                        <article class="proj" id="project-earth-in-hexes">
+                            <div class="proj-media">
+                                <img src="/assets/projects/earth-in-hexes.jpg" alt="Mumbai on the Arabian Sea coast and Pune inland on the hex map" width="480" height="300" loading="lazy" />
+                            </div>
+                            <div class="proj-body">
+                                <div class="proj-head">
+                                    <h3 class="proj-title"><a href="https://earth-in-hexes.upamberg.dev/">Earth in Hexes</a></h3>
+                                    <span class="tags">JavaScript &middot; Python</span>
+                                </div>
+                                <p class="proj-text">
+                                    I extended Andrej Karpathy&rsquo;s usaciv to cover the world in
+                                    <span class="num">25</span> km hexes. Explore <span class="num">6,334</span>
+                                    cities, compare air quality, or see how Mumbai grew from 1975 to 2025.
+                                </p>
+                                <p class="row-meta">
+                                    <a href="https://earth-in-hexes.upamberg.dev/">Explore the atlas</a>
+                                    <a href="https://earth-in-hexes.upamberg.dev/?map=world#city=world-IND-mumbai-63.161--21.663&amp;view=city">Open Mumbai</a>
+                                </p>
+                            </div>
+                        </article>
+
+                        <article class="proj">
+                            <div class="proj-media">
+                                <video src="/assets/blog/gpt2-in-assembly/demo.mp4" poster="/assets/blog/gpt2-in-assembly/demo-poster.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="gpt2.s demo: GPT-2 writing text in a terminal" data-hover-play></video>
+                            </div>
+                            <div class="proj-body">
+                                <div class="proj-head">
+                                    <h3 class="proj-title"><a href="/blog/gpt2-in-assembly.html">GPT-2 in Assembly</a></h3>
+                                    <span class="tags">AArch64 &middot; NEON &middot; Apple Silicon</span>
+                                </div>
+                                <p class="proj-text">
+                                    GPT-2 small in hand-written ARM64 assembly, with no C and no libc calls.
+                                    It reads the original Hugging Face files, runs at about
+                                    <span class="num">100</span> tokens per second on one M1 core, and matches
+                                    PyTorch token for token.
+                                </p>
+                                <p class="row-meta">
+                                    <a href="/blog/gpt2-in-assembly.html">Write-up</a>
+                                    <a href="/assets/blog/gpt2-in-assembly/demo.mp4" data-video="/assets/blog/gpt2-in-assembly/demo.mp4">Watch the demo</a>
+                                    <a href="https://github.com/ArneshBanerjee/gpt2.s">GitHub</a>
+                                </p>
+                            </div>
+                        </article>
+
+                        <article class="proj">
+                            <div class="proj-media contain">
+                                <img src="/assets/blog/kimi-k3-for-all/loss-anim.svg" alt="Training loss of the 1.27B test model falling over 15,600 steps" width="600" height="330" loading="lazy" />
+                            </div>
+                            <div class="proj-body">
+                                <div class="proj-head">
+                                    <h3 class="proj-title"><a href="/blog/kimi-k3-for-all.html">Kimi K3 for All</a></h3>
+                                    <span class="tags">PyTorch &middot; Triton &middot; CUDA</span>
+                                </div>
+                                <p class="proj-text">
+                                    Moonshot released Kimi K3 with inference code only. I rebuilt the training
+                                    pipeline from scratch, fixed the four places where the released code cannot
+                                    train, and trained a <span class="num">1.27B</span> test model with it.
+                                </p>
+                                <p class="row-meta">
+                                    <a href="/blog/kimi-k3-for-all.html">Write-up</a>
+                                    <a href="https://github.com/ArneshBanerjee/Kimi-K3-for-All">GitHub</a>
+                                    <a href="https://huggingface.co/ArneshBanerjee/Kimi-K3-for-All">Hugging Face</a>
+                                </p>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <section class="sec" id="research" aria-labelledby="h-res">
+                    <div class="sec-head">
+                        <h2 id="h-res">Research<span class="count">4</span></h2>
+                        <a class="more-link" href="https://scholar.google.com/citations?user=BzV2n8cAAAAJ&amp;hl=en">Google Scholar <span aria-hidden="true">&#8599;</span></a>
+                    </div>
+                    <div class="rows">
+                        <div class="row paper">
+                            <div class="row-head">
+                                <h3 class="row-title">Recursive and Wrapper-Based Feature Selection for Breast Cancer Diagnosis and Prognosis<span class="badge">oral</span></h3>
+                                <span class="row-when">2026</span>
+                            </div>
+                            <p class="authors">A. Bhattacharjee, <b>A. Banerjee</b>, A. Talukdar<span class="sep" aria-hidden="true">&middot;</span><span class="venue">AGC 2026</span></p>
+                        </div>
+                        <div class="row paper">
+                            <div class="row-head">
+                                <h3 class="row-title"><a href="https://arxiv.org/abs/2606.24902">Failure Modes of Large Language Models on Research-Level Mathematics: A Taxonomy and an Empirical Characterisation</a></h3>
+                                <span class="row-when">2026</span>
+                            </div>
+                            <p class="authors"><b>A. Banerjee</b>, A. Bhattacharjee<span class="sep" aria-hidden="true">&middot;</span><span class="venue">arXiv:2606.24902</span></p>
+                        </div>
+                        <div class="row paper">
+                            <div class="row-head">
+                                <h3 class="row-title"><a href="https://arxiv.org/abs/2510.03520">Certifiable Safe RLHF: Semantic Grounding and Fixed Penalty Constraint Optimization for Safer LLM Alignment</a></h3>
+                                <span class="row-when">2025</span>
+                            </div>
+                            <p class="authors">K. Pandit, S. Ganguly, <b>A. Banerjee</b>, S. Angizi, A. Ghosh<span class="sep" aria-hidden="true">&middot;</span><span class="venue">arXiv:2510.03520</span></p>
+                        </div>
+                        <div class="row paper">
+                            <div class="row-head">
+                                <h3 class="row-title">An Intelligent Weakly Supervised Framework for Breast Thermography Segmentation Using Hybrid CNN&ndash;Transformer Networks</h3>
+                                <span class="row-when">in prep</span>
+                            </div>
+                            <p class="authors"><b>A. Banerjee</b>, D. Bhattacharjee<span class="sep" aria-hidden="true">&middot;</span><span class="venue">for Expert Systems with Applications</span></p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="sec" id="open-source" aria-labelledby="h-oss">
+                    <div class="sec-head">
+                        <h2 id="h-oss">Open source<span class="count" data-oss-count></span></h2>
+                        <a class="more-link" href="https://github.com/search?q=is%3Apr+author%3AArneshBanerjee+is%3Amerged&amp;type=pullrequests">All pull requests <span aria-hidden="true">&#8599;</span></a>
+                    </div>
+                    <p class="oss-summary" data-oss-summary>
+                        Merged pull requests to projects such as CPython, Rust, Zed, OpenCV and
+                        Kubescape.
+                    </p>
+                    <div class="orgs" data-oss-orgs></div>
+                    <div class="prs" data-oss-prs hidden>
+                        <div data-oss-list></div>
+                    </div>
+                </section>
+
+                <section class="sec" id="writing" aria-labelledby="h-wri">
+                    <div class="sec-head"><h2 id="h-wri">Writing<span class="count">4</span></h2></div>
+                    <div class="posts">
+                        <a class="post-row" href="/blog/gpt2-in-assembly.html">
+                            <time class="post-date" datetime="2026-11">Nov &rsquo;26</time>
+                            <span>
+                                <span class="post-name">Let&rsquo;s make GPT-2 in assembly</span>
+                                <span class="row-text">
+                                    GPT-2 small in ARM64 assembly, with no C and no libc calls. About 100
+                                    tokens per second on one M1 core, and the same output as PyTorch.
+                                </span>
+                            </span>
+                        </a>
+                        <a class="post-row" href="/blog/next-concept-modeling.html">
+                            <time class="post-date" datetime="2026-11">Nov &rsquo;26</time>
+                            <span>
+                                <span class="post-name">Next-Concept Modeling explained</span>
+                                <span class="row-text">
+                                    A simple breakdown of a new method that generates text in layers, from a
+                                    rough sketch to the final words, in a few parallel steps.
+                                </span>
+                            </span>
+                        </a>
+                        <a class="post-row" href="/blog/amazon-ml-challenge-2026.html">
+                            <time class="post-date" datetime="2026-09">Sep &rsquo;26</time>
+                            <span>
+                                <span class="post-name">Amazon ML Challenge 2026 in a self-imposed 24 hours</span>
+                                <span class="row-text">
+                                    Matching 10 million noisy business records to 1.7 million businesses across
+                                    the US, India and an unseen France, for <span class="num">0.988216</span> F0.5.
+                                </span>
+                            </span>
+                        </a>
+                        <a class="post-row" href="/blog/kimi-k3-for-all.html">
+                            <time class="post-date" datetime="2026-08">Aug &rsquo;26</time>
+                            <span>
+                                <span class="post-name">Kimi K3 for All</span>
+                                <span class="row-text">
+                                    Rebuilding the training pipeline Moonshot never released, and the small
+                                    model it produced along the way.
+                                </span>
+                            </span>
+                        </a>
+                    </div>
+                </section>
+
+                <section class="sec gh" id="contributions" aria-labelledby="h-gh" data-gh hidden>
+                    <div class="sec-head">
+                        <h2 id="h-gh">Contributions<span class="count" data-gh-total></span></h2>
+                        <a class="more-link hide-sm" href="https://github.com/ArneshBanerjee">@ArneshBanerjee <span aria-hidden="true">&#8599;</span></a>
+                    </div>
+                    <div data-gh-graph></div>
+                    <div class="gh-foot">
+                        <span class="gh-legend" aria-hidden="true">Less
+                            <svg viewBox="0 0 62 10" width="62" height="10"><rect x="0" width="10" height="10" rx="2" class="l0" /><rect x="13" width="10" height="10" rx="2" class="l1" /><rect x="26" width="10" height="10" rx="2" class="l2" /><rect x="39" width="10" height="10" rx="2" class="l3" /><rect x="52" width="10" height="10" rx="2" class="l4" /></svg>
+                            More</span>
+                    </div>
+                </section>
+
+                <section class="sec" id="guestbook" aria-labelledby="h-gb">
+                    <div class="sec-head">
+                        <h2 id="h-gb">Guestbook<span class="count" id="gb-count" hidden></span></h2>
+                        <a class="more-link" id="gb-all" href="/guestbook.html">Read them all</a>
+                    </div>
+                    <div class="gb-list" id="gb-wall">
+                        <p class="gb-wall-status">Loading the guestbook&hellip;</p>
+                        <a class="gb-cta" id="gb-cta" href="/guestbook.html">
+                            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 2.5 13.5 5.5 5.5 13.5H2.5V10.5Z" /><path d="m9 4 3 3" /></svg>
+                            <span>Leave a note</span>
+                        </a>
+                    </div>
+                </section>
+            </main>
+
+            <footer class="foot">
+                <p class="motto"><span class="motto-text">Be delusional</span><span class="motto-dot" aria-hidden="true"></span></p>
+                <div class="foot-row">
+                    <div class="foot-id">
+                        <svg viewBox="0 -760 1060 790" aria-hidden="true"><path d="M89 9Q53 9 33-22Q13-53 13-113Q13-170 29-227.5Q45-285 73-337Q101-389 136.5-429Q172-469 211.5-492.5Q251-516 290-516Q309-516 326-508.5Q343-501 354-485Q360-476 366-476Q372-476 378-485Q389-501 396-505.5Q403-510 409-510Q422-510 419-496L330-113Q315-48 350-48Q373-48 391.5-79Q410-110 429-175Q432-186 442-186Q449-186 451-180Q453-174 451-166Q432-72 400-31.5Q368 9 323 9Q284 9 267.5-24Q251-57 264-114L277-169Q279-176 274.5-177Q270-178 267-172Q212-71 169.5-31Q127 9 89 9ZM114-42Q138-42 167-71Q196-100 224.5-146Q253-192 277-245Q301-298 315.5-347Q330-396 330-430Q330-491 287-491Q261-491 232-467.5Q203-444 176.5-404Q150-364 128.5-313.5Q107-263 94-208.5Q81-154 81-102Q81-67 89.5-54.5Q98-42 114-42ZM610 9Q576 9 549.5-9.5Q523-28 512.5-65.5Q502-103 515-159L627-640Q632-658 627.5-665Q623-672 609-673L579-676Q564-677 566-689Q568-698 580-700Q616-706 644-714.5Q672-723 689-737Q697-743 704-743Q716-743 713-728L622-335Q621-328 625-327Q629-326 632-332Q687-437 730.5-476.5Q774-516 812-516Q849-516 870.5-485Q892-454 892-394Q892-337 875.5-279.5Q859-222 830.5-170Q802-118 765.5-78Q729-38 689-14.5Q649 9 610 9ZM613-16Q639-16 668-39.5Q697-63 724.5-102.5Q752-142 774-191.5Q796-241 809-293.5Q822-346 822-395Q822-433 814-448.5Q806-464 786-464Q764-464 736-437Q708-410 679-365.5Q650-321 625-269Q600-217 585-166.5Q570-116 570-77Q570-16 613-16Z" fill="currentColor" stroke="currentColor" stroke-width="16" stroke-linejoin="round" /><path class="glyph-dot" d="M977 9Q956 9 943-4.5Q930-18 930-38Q930-64 948-80Q966-96 986-96Q1006-96 1019.5-82.5Q1033-69 1033-49Q1033-23 1015-7Q997 9 977 9Z" /></svg>
+                        <span>&copy; 2026 Arnesh Banerjee</span>
+                    </div>
+                    <span class="colophon" data-visitors hidden><span class="visitors" data-visitors-n></span> visitors</span>
+                </div>
+                <div class="foot-row">
+                    <div class="foot-friends">
+                        <span>Friends</span>
+                        <div class="friends">
+                            <a href="https://ayushi13.vercel.app/" data-name="ayushi"><img src="https://github.com/beware-infiniteloop.png?size=64" alt="ayushi" loading="lazy" /></a>
+                            <a href="https://mohitsamant.me/" data-name="Gxlactuss"><img src="https://unavatar.io/x/Gxlactuss" alt="Gxlactuss" loading="lazy" /></a>
+                            <a href="https://xevrion.dev/" data-name="xevrion"><img src="https://github.com/xevrion.png?size=64" alt="xevrion" loading="lazy" /></a>
+                            <a href="https://www.kanishkpaul.com/" data-name="kanishk"><img src="https://github.com/kanishkpaul.png?size=64" alt="kanishk" loading="lazy" /></a>
+                            <a href="https://yugasai.dev/" data-name="yuga"><img src="https://yugasai.dev/images/pfp.jpg" alt="yuga" loading="lazy" /></a>
+                        </div>
+                        <span class="webring">
+                            <a href="https://ring.seggs.lol/redirect?from=arnesh&amp;dir=prev" title="Previous site in the threadlocked webring">prev</a>
+                            <a href="https://ring.seggs.lol" title="threadlocked webring">threadlocked</a>
+                            <a href="https://ring.seggs.lol/redirect?from=arnesh&amp;dir=next" title="Next site in the threadlocked webring">next</a>
+                        </span>
+                    </div>
+                    <nav class="foot-links" aria-label="Footer">
+                        <a href="/cv/Arnesh_Resume.pdf">Resume</a>
+                        <a href="/resume-template.html">Resume Template</a>
+                        <a href="https://github.com/ArneshBanerjee">GitHub</a>
+                    </nav>
+                </div>
+            </footer>
+        </div>
+
+        <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+        <script defer src="/site.js"></script>
+        <script defer src="/home.js"></script>
+        <script defer src="/guestbook.js"></script>
+        <script defer src="/fx.js"></script>
+    </body>
+</html>

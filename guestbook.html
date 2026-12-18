@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Guestbook · Arnesh Banerjee</title>
+        <meta name="description" content="Leave a note on Arnesh Banerjee's guestbook. Sign in with GitHub, Google or Discord." />
+        <link rel="canonical" href="https://arneshbanerjee.dev/guestbook.html" />
+        <meta name="color-scheme" content="dark light" />
+        <meta name="theme-color" content="#0a0a0a" />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Arnesh Banerjee" />
+        <meta property="og:title" content="Guestbook" />
+        <meta property="og:description" content="Leave a note on Arnesh Banerjee's guestbook. Sign in with GitHub, Google or Discord." />
+        <meta property="og:url" content="https://arneshbanerjee.dev/guestbook.html" />
+        <meta property="og:image" content="https://arneshbanerjee.dev/assets/cards/guestbook.png" />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Guestbook" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content="https://arneshbanerjee.dev/assets/cards/guestbook.png" />
+        <script>
+            try {
+                var t = localStorage.getItem("theme");
+                if (t === "light") document.documentElement.setAttribute("data-theme", "light");
+            } catch (e) {}
+            try {
+                if (sessionStorage.getItem("seen")) document.documentElement.classList.add("no-intro");
+                else sessionStorage.setItem("seen", "1");
+            } catch (e) {}
+        </script>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&amp;family=Geist+Mono:wght@400..500&amp;display=swap" />
+        <link rel="icon" href="/favicon.ico?v=3" sizes="32x32" />
+        <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+        <link rel="stylesheet" href="/styles.css" />
+        <link rel="stylesheet" href="/fx.css" />
+    </head>
+    <body>
+        <div class="page">
+            <header class="top">
+                <a class="wordmark" href="/" aria-label="Arnesh Banerjee, home">arnesh</a>
+                <button class="theme-toggle" type="button" aria-label="Switch between light and dark">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.4" /><path class="disc" d="M8 1.75a6.25 6.25 0 0 1 0 12.5Z" fill="currentColor" /></svg>
+                </button>
+            </header>
+            <nav class="dock" aria-label="Site">
+                <span class="dock-glider" aria-hidden="true"></span>
+                <a href="/">Home</a>
+                <a href="/#writing">Writing</a>
+                <a href="/guestbook.html" aria-current="page">Guestbook</a>
+            </nav>
+
+            <main>
+                <header class="page-head rise">
+                    <h1 class="page-title">Guestbook</h1>
+                    <p class="page-sub">Passing through? Leave a note.</p>
+                </header>
+
+                <section class="page-body rise" style="--i: 2" id="guestbook-thread">
+                    <div class="gb-signin" id="gb-auth">
+                        <p class="gb-signin-text">Loading&hellip;</p>
+                    </div>
+                    <form id="gb-form" hidden>
+                        <textarea id="gb-message" rows="3" maxlength="500" placeholder="Leave a note (500 characters at most)" required></textarea>
+                        <button type="submit" class="gb-btn gb-btn-primary">Sign the guestbook</button>
+                    </form>
+
+                    <div class="sec-head gb-head"><h2>Notes<span class="count" id="gb-total"></span></h2></div>
+                    <div class="gb-list" id="gb-entries"></div>
+                </section>
+            </main>
+
+            <footer class="foot">
+                <div class="foot-row">
+                    <nav class="foot-links" aria-label="Footer">
+                        <a href="/">Home</a>
+                        <a href="/#writing">Writing</a>
+                        <a href="/guestbook.html">Guestbook</a>
+                    </nav>
+                    <p class="colophon mono">&copy; 2026 Arnesh Banerjee</p>
+                </div>
+            </footer>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+        <script defer src="/site.js"></script>
+        <script defer src="/guestbook.js"></script>
+        <script defer src="/fx.js"></script>
+    </body>
+</html>

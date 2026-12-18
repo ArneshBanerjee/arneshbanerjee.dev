@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Kimi K3 for All &middot; Arnesh Banerjee</title>
+        <meta
+            name="description"
+            content="Moonshot never released a training pipeline for Kimi K3, only inference code. This is about rebuilding one from scratch, and the small model it produced along the way."
+        />
+        <link rel="canonical" href="https://arneshbanerjee.dev/blog/kimi-k3-for-all.html" />
+        <meta name="color-scheme" content="dark light" />
+        <meta name="theme-color" content="#0a0a0a" />
+
+        <!-- Open Graph -->
+        <meta property="og:type" content="article" />
+        <meta property="og:site_name" content="Arnesh Banerjee" />
+        <meta property="og:title" content="Kimi K3 for All" />
+        <meta
+            property="og:description"
+            content="Moonshot never released a training pipeline for Kimi K3. This is about rebuilding one from scratch, and the small model it produced along the way."
+        />
+        <meta property="og:url" content="https://arneshbanerjee.dev/blog/kimi-k3-for-all.html" />
+        <meta
+            property="og:image"
+            content="https://arneshbanerjee.dev/assets/cards/blog/kimi-k3-for-all.png"
+        />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Kimi K3 for All" />
+
+        <!-- Twitter / X -->
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Kimi K3 for All" />
+        <meta
+            name="twitter:description"
+            content="Moonshot never released a training pipeline for Kimi K3. This is about rebuilding one from scratch."
+        />
+        <meta
+            name="twitter:image"
+            content="https://arneshbanerjee.dev/assets/cards/blog/kimi-k3-for-all.png"
+        />
+
+        <script>
+            try {
+                var t = localStorage.getItem("theme");
+                if (t === "light") document.documentElement.setAttribute("data-theme", "light");
+            } catch (e) {}
+            try {
+                if (sessionStorage.getItem("seen")) document.documentElement.classList.add("no-intro");
+                else sessionStorage.setItem("seen", "1");
+            } catch (e) {}
+        </script>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&amp;family=Geist+Mono:wght@400..500&amp;display=swap" />
+        <link rel="icon" href="/favicon.ico?v=3" sizes="32x32" />
+        <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+        <link rel="stylesheet" href="/styles.css" />
+        <link rel="stylesheet" href="/fx.css" />
+    </head>
+    <body data-slug="kimi-k3-for-all">
+        <div class="progress" aria-hidden="true"></div>
+        <div class="page">
+            <header class="top">
+                <a class="wordmark" href="/" aria-label="Arnesh Banerjee, home">arnesh</a>
+                <button class="theme-toggle" type="button" aria-label="Switch between light and dark">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.4" /><path class="disc" d="M8 1.75a6.25 6.25 0 0 1 0 12.5Z" fill="currentColor" /></svg>
+                </button>
+            </header>
+            <nav class="dock" aria-label="Site">
+                <span class="dock-glider" aria-hidden="true"></span>
+                <a href="/">Home</a>
+                <a href="/#writing" aria-current="page">Writing</a>
+                <a href="/guestbook.html">Guestbook</a>
+            </nav>
+
+            <main class="post">
+                <header class="post-head rise">
+                    <p class="post-kicker mono"><a href="/#writing">&larr; All writing</a></p>
+                    <h1 class="post-title">Kimi K3 for All</h1>
+                    <p class="post-meta mono">
+                        <span>Aug 2026</span>
+                        <span class="sep" aria-hidden="true">/</span>
+                        <span>17 min read</span>
+                        <span hidden><span class="sep" aria-hidden="true">/ </span><span id="blog-views"></span></span>
+                    </p>
+                </header>
+
+                <article class="prose rise" style="--i: 2">
+            <div class="tldr">
+                <p>
+                    <strong>TL;DR:</strong> Moonshot released Kimi K3 (2.8T params) with
+                    inference code only, no training pipeline. I rebuilt one from scratch,
+                    found and fixed the four specific places where the released code
+                    can&rsquo;t train, and used it to train a small 1.27B-param (0.364B
+                    active) version end to end as a test run. It runs on a laptop, 2.4 GiB,
+                    CUDA is optional. Code is on github and weights are on Hugging
+                    Face.
+                </p>
+                <p class="tldr-links">
+                    <a href="https://github.com/ArneshBanerjee/Kimi-K3-for-All">GitHub</a>
+                    <a href="https://huggingface.co/ArneshBanerjee/Kimi-K3-for-All">Hugging Face</a>
+                </p>
+            </div>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>The Missing Training Pipeline</h2>
+            <p>
+                Moonshot AI released Kimi K3 in July 2026, boasting 2.8 trillion parameters, with 104
+                billion active, native vision, a million-token context, and an
+                interesting architecture (Kimi Delta Attention, Attention Residuals,
+                Stable LatentMoE, SiTU-GLU, Per-Head Muon). What they released alongside it
+                was a HuggingFace <code>modeling_*.py</code> file. Weights and an inference
+                forward pass. The training code was left out.
+            </p>
+            <p>
+                That is pretty normal. Almost nobody ships a training pipeline with a model
+                release. But this left an interesting question open &ldquo;how do you build
+                the K3 architecture&rdquo;. The paper describes the idea behind it but the
+                code runs a pretrained checkpoint. Neither mentions what breaks when you
+                actually try to build this architecture yourself and train a model from a
+                random init.
+            </p>
+            <p>
+                The project started as a simple &ldquo;implement the K3 architecture and train a small model.&rdquo; Somewhere in the
+                first week it evolved further. <strong>The released code cannot
+                train, in four separate and non-obvious ways, and getting from there to a
+                real training loop is most of the work.</strong> So the 1.27B-parameter model
+                below is not really the point, it is a test case (one which could've been made a lot better). If the pipeline can take
+                K3&rsquo;s exact architecture from a random init to coherent English on a
+                laptop-sized budget, it works. Is the checkpoint any good? Not especially, it
+                only saw one epoch of Wikipedia, which was a questionable decision on my part.
+            </p>
+
+            <figure>
+                <img src="../assets/blog/kimi-k3-for-all/hero.png" alt="Kimi K3's released artifact vs this project's rebuilt training pipeline, side by side" />
+                <figcaption>
+                    On the left, Moonshot&rsquo;s release: one block stack, blocked backward
+                    pass, router assert, <code>NotImplementedError</code> in the MoE
+                    dispatch, no gradient path at all. On the right, same architecture code,
+                    byte-identical, but patched so gradients flow and the thing produces a
+                    trained checkpoint.
+                </figcaption>
+            </figure>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>The K3 Architecture</h2>
+            <p>Here's a quick rundown of five things to know for the later parts to make sense.</p>
+            <p>
+                <strong>Kimi Delta Attention (KDA):</strong> Most layers are not standard
+                attention. KDA is a linear attention variant with a gated delta rule,
+                maintaining a recurrent state instead of an all-pairs matrix, so cost grows
+                linearly with sequence length. K3 uses a <strong>lower-bounded decay
+                gate</strong> so the state can&rsquo;t forget too aggressively.
+            </p>
+            <p>
+                <strong>Gated MLA:</strong> Every fourth layer is full attention, compressed:
+                Multi-head Latent Attention projects keys and values through a low-rank
+                latent instead of storing them at full width, plus an output gate.
+                A total 93-layer K3 comprising of 69 KDA + 24 Gated MLA, 3:1, final layer is MLA.
+            </p>
+            <p>
+                <strong>Attention Residuals (AttnRes):</strong> Instead of uniform residual
+                accumulation, K3 keeps a stack of block-level residual snapshots and lets
+                each layer <em>select</em> among them with a softmax over learned scores, so information can skip depth.
+            </p>
+            <p>
+                <strong>Stable LatentMoE:</strong> The FFN blocks are a mixture of experts
+                operating in a lower-dimensional latent space, with down/up-projections and a
+                norm in between. 896 routed experts, 16 active per token, plus 2 shared
+                experts that always run.
+            </p>
+            <p>
+                <strong>SiTU-GLU:</strong> <code>&beta;&middot;tanh(gate/&beta;)&middot;sigmoid(gate) &middot; up</code>,
+                with both branches bounded. It is an activation built for training stability
+                at scale, which turns out to matter (see &ldquo;Known Issues&rdquo;
+                below).
+            </p>
+            <p>If you want to dive deeper into the architecture developed by moonshot, consider reading this
+                detailed K3 architecture breakdown: <a href="https://x.com/waterloo_intern/status/2081762065392541951">x.com/waterloo_intern/status/2081762065392541951</a></p>
+
+            <figure>
+                <img src="../assets/blog/kimi-k3-for-all/kda_mla_pattern.png" alt="Layer-stack diagram of the 3:1 KDA/MLA pattern at both sizes" />
+                <figcaption>
+                    Blue is KDA, orange is Gated MLA. The same generating rule, every
+                    fourth layer is MLA and the last layer is always MLA, produces both
+                    stacks: 93 layers at K3&rsquo;s scale, 24 at this model&rsquo;s.
+                </figcaption>
+            </figure>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>Making K3 Trainable</h2>
+            <p>This is where the exciting stuff happens.</p>
+            <p>
+                Moonshot&rsquo;s release is inference-only, and not in one obvious documented
+                place. It is in <strong>four separate places</strong> that a training attempt
+                hits one after another:
+            </p>
+            <ol>
+                <li>
+                    <strong><code>dt_bias</code> and <code>e_score_correction_bias</code> are
+                    created with <code>torch.empty(...)</code> and never
+                    initialised.</strong> <code>_init_weights</code> only handles
+                    <code>Linear</code> and <code>Embedding</code>. Invisible when loading
+                    pretrained weights (the checkpoint overwrites them). You&rsquo;d get
+                    uninitialised memory in your decay gate and your router
+                    bias, and the model diverges without an obvious cause.
+                </li>
+                <li>
+                    <strong><code>KimiMoEGate.forward</code> contains
+                    <code>assert not self.training</code>.</strong> The router refuses to run
+                    in training mode causing a full stop.
+                </li>
+                <li>
+                    <strong><code>KimiSparseMoeBlock.forward</code> raises
+                    <code>NotImplementedError</code></strong> when <code>self.training</code>
+                    is true, and the dispatch it <em>does</em> have (<code>moe_infer</code>)
+                    is wrapped in <code>@torch.no_grad()</code>. This leads to absolutely no
+                    gradient path through the experts.
+                </li>
+                <li>
+                    <strong><code>gradient_checkpointing_enable()</code> is a silent
+                    no-op.</strong> <code>KimiLinearModel.forward</code> loops over its
+                    layers without ever calling a checkpoint function. This was the trickiest
+                    one to fix. Everything seems normal but memory usage is higher than
+                    expected with no clear indications.
+                </li>
+            </ol>
+            <p>
+                None of this is a criticism towards Moonshot. Inference-only releases are
+                the norm. But it means the actual engineering content of
+                &ldquo;train a K3&rdquo; is these four fixes and what comes after them, and
+                unfortuantely it wasn't documented as well as I hoped.
+            </p>
+            <p>
+                Here&rsquo;s what patch 2 and 3 look like in the released code, straight from
+                <code>kimi_k3/kimi_original/modeling_kimi_linear.py</code>:
+            </p>
+            <pre><code class="language-python"># KimiMoEGate.forward
+assert not self.training
+scores = scores.view(bsz * seq_len, -1)
+scores_for_choice = scores + self.e_score_correction_bias.unsqueeze(0)</code></pre>
+            <p>
+                and the fix, in <code>kimi_k3/train/patches.py</code>, same math, only the
+                bias is detached so it only steers <em>which</em> experts get picked
+                without picking up a gradient of its own:
+            </p>
+            <pre><code class="language-python">def _gate_forward(self: KimiMoEGate, hidden_states):
+    ...
+    scores_for_choice = scores + self.e_score_correction_bias.detach().unsqueeze(0)</code></pre>
+            <p>And patch 4, the gradient checkpointing that was a documented no-op:</p>
+            <pre><code class="language-python">_ORIG_LAYER_FORWARD = KimiDecoderLayer.forward
+
+def _layer_forward(self: KimiDecoderLayer, hidden_states, **kwargs):
+    if getattr(self, "_grad_ckpt", False) and self.training and torch.is_grad_enabled():
+        return checkpoint(_ORIG_LAYER_FORWARD, self, hidden_states,
+                           use_reentrant=False, **kwargs)
+    return _ORIG_LAYER_FORWARD(self, hidden_states, **kwargs)</code></pre>
+            <p>
+                <code>KimiDecoderLayer.forward</code> is monkey-patched with this wrapper
+                instead of being edited in place, which is the pattern for all four fixes:
+                the original method stays reachable, the patch just decides when to call
+                through to it.
+            </p>
+            <p>
+                All four are patched <strong>at runtime</strong>, in
+                <code>kimi_k3/train/patches.py</code>. It is deliberately kept separate from
+                the architecture code so <code>kimi_k3/kimi_original/</code> stays
+                <strong>byte-identical to the HuggingFace release</strong>. This allows the
+                pipeline to change again if needed. The MoE training dispatch was verified
+                <strong>bit-identical in forward</strong> and gradient-matched against the
+                reference per-expert loop (<code>other/test_moe_equiv.py</code>) before it
+                went anywhere near a real run.
+            </p>
+
+            <figure>
+                <img src="../assets/blog/kimi-k3-for-all/training_loop.png" alt="One K3 block, forward and backward pass, with the four patches marked at the points they fix" />
+                <figcaption>
+                    The four patches from above, pinned to where they sit in a
+                    block&rsquo;s forward and backward path: the uninitialised bias tensors
+                    that are fine for inference and fatal from scratch (1), the gate assert
+                    and dispatch <code>no_grad</code> blocking gradients through the MoE
+                    (2, 3), and the gradient checkpoint boundary that was a silent no-op (4).
+                </figcaption>
+            </figure>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>The Training Code</h2>
+            <p>
+                The four patches make K3 trainable in the first palce. The rest of <code>training/</code>
+                is what makes a multi-day, interruption-heavy run actually finish, and this is
+                the part that&rsquo;s reusable for any K3 based model, not just this one.
+            </p>
+            <p>
+                <strong>The Epoch:</strong> The obvious way to
+                feed a training loop is to sample random offsets into the token stream.
+                It&rsquo;s also wrong as with replacement, a nominal epoch touches only
+                1 &minus; 1/e &asymp; 63% of unique tokens, quietly wasting a third of the
+                corpus. <code>TokenLoader</code> instead partitions the stream into
+                non-overlapping windows and shuffles their order, so one pass really is one
+                pass, and position is checkpointed so a resume continues the sweep instead of
+                restarting it:
+            </p>
+            <pre><code class="language-python">class TokenLoader:
+    def _build_order(self):
+        rng = np.random.default_rng(self.seed + self.epoch)
+        self.order = (rng.permutation(self.n_windows) if self.shuffle
+                      else np.arange(self.n_windows))
+
+    def batch(self):
+        if self.pos + self.batch_size > self.n_windows:
+            self.epoch += 1
+            self.pos = 0
+            self._build_order()
+        idx = self.order[self.pos:self.pos + self.batch_size]
+        self.pos += self.batch_size
+        ...</code></pre>
+            <p>
+                <strong>Per-Head Muon:</strong> One of K3&rsquo;s stated design choices,
+                orthogonalizes each attention head&rsquo;s update block independently rather
+                than the whole projection matrix at once, which needed its own optimizer:
+            </p>
+            <pre><code class="language-python">if nh > 1:  # per-head: split rows into nh blocks, orthogonalize each
+    out = upd.size(0)
+    hd = out // nh
+    ortho = torch.empty_like(upd)
+    for h in range(nh):
+        sl = slice(h * hd, (h + 1) * hd)
+        ortho[sl] = _newton_schulz5(upd[sl], ns)
+else:
+    ortho = _newton_schulz5(upd, ns)</code></pre>
+            <p>
+                <strong>Checkpointing:</strong> A checkpoint that&rsquo;s
+                missing the data loader&rsquo;s position, the RNG state, or half the optimizer
+                state doesn&rsquo;t resume, but rather restarts with extra steps. Every checkpoint
+                here is model, MTP head, both optimizers, step, token count, the
+                loader&rsquo;s sweep position, and both the CPU and CUDA RNG states, written
+                atomically so a crash mid-write can&rsquo;t corrupt the last good one:
+            </p>
+            <pre><code class="language-python">def save_ckpt(path, model, mtp, muon, adamw, step, tokens, cfg, loader, args):
+    tmp = str(path) + ".tmp"
+    torch.save({
+        "model": model.state_dict(), "mtp": mtp.state_dict(),
+        "muon": muon.state_dict(), "adamw": adamw.state_dict(),
+        "step": step, "tokens": tokens, "loader_rng": loader.state(),
+        "torch_rng": torch.get_rng_state(),
+        "cuda_rng": torch.cuda.get_rng_state_all(),
+    }, tmp)
+    os.replace(tmp, path)   # atomic: no partial checkpoint on crash</code></pre>
+            <p>
+                <strong>Supervisor Script:</strong> <code>supervisor.sh</code> restarts the trainer from the last
+                checkpoint on failure, but only counts a restart as progress if the step
+                counter actually moved since the last one. Repeated identical failures trip a
+                retry budget instead of burning the GPU forever:
+            </p>
+            <pre><code class="language-bash">cur_step=$(grep -a "^step " "$LOG" | tail -1 | sed -E 's/^step +([0-9]+).*/\1/')
+if [[ "$cur_step" -gt "$last_step" ]]; then
+  fails=1                      # made progress since last failure; reset budget
+else
+  fails=$((fails + 1))
+fi
+last_step=$cur_step
+if [[ $fails -ge $MAX_FAILS ]]; then
+  echo "GIVING UP: $fails failures with no progress past step $cur_step" >> "$LOG"
+  break
+fi</code></pre>
+            <p>
+                The combination of the above components let the actual run survive
+                18 pause/resume cycles with zero discontinuity in the loss curve. None of it
+                is specific to Wikipedia or to this parameter count. It&rsquo;s the part of
+                the pipeline meant to outlive this particular checkpoint which may prove
+                helpful to others aiming to replicate this.
+            </p>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>Making the Pipeline Faster</h2>
+            <p>
+                A pipeline that runs is necessary but not sufficient. The first
+                working version trained at <strong>4,400 tokens/second</strong> on an H100, a
+                three-week epoch. Four changes took it to <strong>17,500 tok/s</strong>:
+            </p>
+            <ul>
+                <li>
+                    <strong>Batched MoE dispatch:</strong> The reference implementation loops
+                    over experts one at a time: 40 experts &times; 23 layers = 920 tiny
+                    GEMMs per forward, entirely launch-bound. Stacking expert weights and
+                    padding each bucket to a common capacity turns that into 3
+                    <code>bmm</code> calls.
+                </li>
+                <li>
+                    <strong>Chunked cross-entropy:</strong> A 163,840-wide vocabulary at
+                    batch 12 &times; seq 2048 costs ~5 GiB of fp32 logits, twice over (main
+                    head + MTP head). Splitting the token axis and recomputing each chunk in
+                    the backward pass keeps one chunk resident.
+                </li>
+                <li>
+                    <strong>Removing hidden device&rarr;host syncs:</strong>
+                    <code>torch.bincount</code> and <code>torch.nonzero</code> size their
+                    output from the data, forcing a GPU&rarr;CPU sync. Profiling showed
+                    <code>cudaMemcpyAsync</code> at <strong>52% of CPU time</strong>.
+                    <code>scatter_add</code> into fixed-size buffers removed it:
+                    <pre><code class="language-python"># torch.bincount(flat_ids, minlength=E) would sync here; this doesn't
+counts = torch.zeros(E, dtype=torch.long, device=x.device).scatter_add_(
+    0, flat_ids, torch.ones_like(flat_ids)
+)</code></pre>
+                </li>
+                <li>
+                    <strong><code>torch.compile</code> on the elementwise hot spots.</strong>
+                    Worth ~1.45&times;.
+                </li>
+            </ul>
+            <p>
+                Chunked cross-entropy looks like this, splitting the token axis so only one
+                chunk of vocab-163,840 logits is ever resident at once, and recomputing each
+                chunk under <code>checkpoint</code> in the backward pass instead of keeping
+                all of them around:
+            </p>
+            <pre><code class="language-python">def chunked_ce(hidden, weight, targets, n_chunks=8):
+    h = hidden.reshape(-1, hidden.size(-1))
+    t = targets.reshape(-1)
+    total = 0.0
+    for hc, tc in zip(h.chunk(n_chunks), t.chunk(n_chunks)):
+        total = total + checkpoint(_chunk_ce_sum, hc, weight, tc, use_reentrant=False)
+    return total / t.numel()</code></pre>
+            <p>
+                Then it stopped improving, at about <strong>13% MFU</strong>. Turning
+                gradient checkpointing
+                <strong>off</strong>, removing 19% of the FLOPs, made it <em>slower</em>.
+                This led to the conclusion that the pipeline is
+                <strong>bandwidth-bound, not FLOP-bound</strong>. At hidden size 1024 every
+                GEMM is far below what an H100 wants, and K3&rsquo;s design is deliberately
+                elementwise-heavy (fp32 SiTU, fp32 RMSNorm, an fp32 AttnRes softmax every
+                layer). Those burn bandwidth and contribute nothing to the FLOP numerator.
+                Longer sequences made it worse, not better (&minus;4% at 4096, &minus;31% at
+                8192). MFU is simply the wrong yardstick for this architecture at this size
+                which is a lesson about the <em>pipeline</em>, independent of the model it
+                happens to be training.
+            </p>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>The Resulting Model</h2>
+            <p>
+                One epoch, 15,600 steps, <strong>4.601 billion tokens</strong> of English
+                Wikipedia, every token seen exactly once, is the pipeline&rsquo;s
+                end-to-end test. If it produces a coherent model with no NaNs, no divergence,
+                and a resumable/checkpointable run across interruptions, the pipeline passed.
+            </p>
+            <table>
+                <tr><td>final validation perplexity</td><td><strong>14.0</strong> (best 13.3)</td></tr>
+                <tr><td>starting perplexity (step 500)</td><td>55.6</td></tr>
+                <tr><td>gradient norm at end</td><td>0.17, stable throughout</td></tr>
+                <tr><td>NaNs / divergence</td><td>none</td></tr>
+                <tr><td>pause/resume cycles survived</td><td><strong>18</strong>, zero discontinuity</td></tr>
+            </table>
+
+            <figure>
+                <img src="../assets/blog/kimi-k3-for-all/loss_curve.png" alt="Validation perplexity over one epoch of training, log scale, showing a smooth descent from 55.6 to 14.0 across 18 pause/resume cycles" />
+                <figcaption>
+                    Log-y validation perplexity vs. step, all 31 real eval points plus the
+                    final value, generated directly from <code>logs_train.log</code>. The
+                    curve is smooth across every one of the 18 pause/resume cycles, which is the
+                    strongest single piece of evidence that the checkpointing side of the
+                    pipeline (model + MTP + both optimizers + step + RNG + data sweep
+                    position, all atomic) actually works.
+                </figcaption>
+            </figure>
+
+            <h3>Measurements</h3>
+            <table>
+                <tr><td>validation perplexity</td><td><strong>13.89</strong> (CE 2.6313, 102,400 held-out tokens)</td></tr>
+                <tr><td>HellaSwag (zero-shot, 1000 ex.)</td><td><strong>33.7%</strong> (random 25.0%)</td></tr>
+                <tr><td>peak VRAM, inference</td><td><strong>3.50 GiB</strong> (2048-token prefill + KV cache)</td></tr>
+                <tr><td>prefill, 2048 tokens</td><td>206 ms</td></tr>
+                <tr><td>decode, batch 1 (H100)</td><td>14.7 tok/s</td></tr>
+                <tr><td>decode, batch 16 (H100)</td><td>135.5 tok/s</td></tr>
+                <tr><td>decode, batch 1 (Apple Silicon, MPS, fp32)</td><td><strong>1.7 tok/s</strong> (measured)</td></tr>
+            </table>
+            <p>
+                HellaSwag at 33.7% against a 25% floor means the model did learn real
+                commonsense structure. It is far short of what a compute-optimal model
+                this size would reach; that gap is tokens (4.6B against a Chinchilla-optimal
+                ~25B).
+            </p>
+            <p>
+                Inference tests on Macbook Air M1: <code>inference/generate.py</code> on an M-series Mac,
+                MPS backend, the pure-PyTorch <code>fla_shim</code> KDA fallback (no Triton),
+                float32: <strong>1.7 tok/s</strong>, greedy, batch 1. That is 8.5&times;
+                the ~0.2 tok/s previously measured on a server CPU, and confirms the whole
+                point of this exercise: the pipeline&rsquo;s <em>output</em>, a 2.4 GiB
+                checkpoint, runs on a no GPU laptop. (bf16
+                currently fails on MPS with a dtype mismatch inside <code>fla_shim</code>&rsquo;s
+                depthwise conv, a real, filed limitation and not swept under the rug;
+                float32 works.)
+            </p>
+            <p>Greedily decoded samples:</p>
+            <blockquote>
+                <p><strong>&ldquo;World War II began in&rdquo;</strong> &rarr; <em>September 1939, and the first aircraft arrived in the</em></p>
+                <p><strong>&ldquo;The capital of France is&rdquo;</strong> &rarr; <em>in the 15th arrondissement of Paris. The</em></p>
+                <p><strong>&ldquo;Photosynthesis is the process by which&rdquo;</strong> &rarr; <em>photosynthesis is converted to a form of energy. The photosynthesis process is the process by which photos</em></p>
+                <p><strong>&ldquo;The Pacific Ocean is&rdquo;</strong> &rarr; <em>a large, shallow, shallow water body of the Pacific Ocean, located in the Pacific Ocean.</em></p>
+            </blockquote>
+            <p>
+                The first is correct, including the month. The rest are fluent and
+                confidently wrong or circular, which matches the profile of a pipeline that
+                works correctly on an undertrained model. The syntax is solid (the pipeline
+                learned to produce English), while semantics are not (18% of a Chinchilla-optimal
+                budget isn&rsquo;t enough to fix facts). It&rsquo;s what was expected
+                from a <em>correct</em> pipeline given
+                too few tokens, and quite different from what you&rsquo;d see if something in
+                the training loop were subtly broken.
+            </p>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>MoE at This Scale</h2>
+            <p>
+                After all this I had another important question. Is MOE even relevant
+                at this scale?
+            </p>
+            <p>
+                The monitoring metric I originally trusted, <code>moe_imb</code> (max expert
+                load / mean), spent the whole run pinned near its ceiling, which I read
+                repeatedly as &ldquo;the router has collapsed.&rdquo; <strong>It had
+                not.</strong> That metric reports the worst single layer and cannot
+                distinguish &ldquo;4 experts absorb everything&rdquo; (fatal) from &ldquo;1
+                expert is popular&rdquo; (harmless): both read exactly
+                <code>num_experts / top_k</code>. This turned out to be a
+                pipeline-instrumentation bug, not a training bug, and it&rsquo;s discussed
+                properly in the next section.
+            </p>
+            <p>
+                Measured properly, with <code>other/probe_moe_load.py</code>, which hooks
+                every gate, accumulates real routing counts over a few validation batches,
+                and computes entropy alongside the old max/mean number instead of trusting
+                it alone:
+            </p>
+            <pre><code class="language-python">imb = (c.max() / c.mean()).item()
+dead = int((c == 0).sum())
+p = frac[frac > 0]
+ent = float(-(p * p.log()).sum() / np.log(E))   # normalised 0..1</code></pre>
+            <table>
+                <tr><th></th><th>measured</th><th>uniform</th><th>collapsed</th></tr>
+                <tr><td>busiest expert&rsquo;s share</td><td>11.7%</td><td>2.5%</td><td>25%</td></tr>
+                <tr><td>dead experts</td><td><strong>0 of 40</strong></td><td>0</td><td>36</td></tr>
+                <tr><td>routing entropy</td><td><strong>0.897</strong></td><td>1.0</td><td>~0</td></tr>
+            </table>
+            <p>
+                Nothing was starved. But is the routing <em>useful</em>, or just alive?
+                Measuring Jensen-Shannon divergence of expert usage across four text domains
+                (math, biography, geography, code) against a within-domain noise floor:
+            </p>
+
+            <figure>
+                <img src="../assets/blog/kimi-k3-for-all/expert_specialisation.png" alt="Heatmap of expert routing share by text domain, comparing a shallow layer (flat) to a deep layer (visibly banded)" />
+                <figcaption>
+                    Rows are 4 text domains, columns are the 40 experts, cell shade is that
+                    domain&rsquo;s share of tokens routed there. Shallow gate (layer 1)
+                    vs. deep gate (layer 21), generated directly from the shipped checkpoint.
+                    The deep panel shows visible banding; the shallow panel is flat. Measured
+                    mean specialisation ratio: 2.47&times; across all 23 MoE gates (layers
+                    0&ndash;2 near 1&times;, deep layers reaching 3&ndash;4.7&times;),
+                    consistent with the original probe&rsquo;s 2.29&times;.
+                </figcaption>
+            </figure>
+
+            <p>
+                <strong>Specialisation emerges top-down:</strong> Deep layers ended up routing
+                by content such as biography and mathematics select disjoint expert sets, math
+                and code share them. The first two or three MoE layers show essentially no
+                specialisation (ratio &asymp; 1&times;).
+            </p>
+            <p>
+                But the router&rsquo;s central advantage doesn&rsquo;t fully survive the
+                scale-down. K3 activates 16 of 896 experts, <strong>1.8% sparsity</strong>.
+                With 40 experts the closest workable setting is 4 of 40,
+                <strong>10%</strong>. Fine-grained MoE works <em>because</em> 896 experts can
+                each occupy a narrow slice of the input distribution; at 40, every expert
+                ends up more of a generalist. A dense ~0.4B model would plausibly match this
+                checkpoint today. The batched dispatch and load balancing are
+                doing what they&rsquo;re supposed to. There&rsquo;s just less for
+                them to work with at this size.
+            </p>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>Known Issues</h2>
+            <p>
+                Here&rsquo;s some things that broke along the way (interested people can
+                definitely make PRs to fix these or anything else they find).
+            </p>
+            <p>
+                <strong>The bias-drift bug:</strong> <code>moe_imb</code> crept from ~1.5 to
+                ~5.9 over 4,000 steps. Inspecting <code>e_score_correction_bias</code> in a
+                checkpoint found the cause. Every expert&rsquo;s bias had drifted to
+                <strong>~+4.4 with a spread of only 0.09</strong>. Since top-k is invariant
+                to a constant added to all scores, almost all of that magnitude was doing
+                <em>nothing</em>, while the tiny differential signal that actually balances
+                load stayed buried. Two separate defects, both fixed in the pipeline:
+            </p>
+            <ul>
+                <li>
+                    <strong>Counts were overwritten:</strong> The gate
+                    stored per-expert counts on every forward. With <code>grad_accum=6</code>
+                    the balancing step only ever saw the <em>last</em> micro-batch: 1/6
+                    of the tokens. The sign update was chasing sampling noise.
+                </li>
+                <li>
+                    <strong>The update wasn&rsquo;t zero-centred:</strong> A plain
+                    <code>&plusmn;gamma</code> sign update drifts in common mode whenever
+                    over- and under-loaded expert counts differ. With 40 experts at top-4,
+                    ~36 sit below the mean each step, pushing the whole bias vector up by
+                    ~0.8&middot;gamma/step. Fixed by mean-subtracting the update, which is
+                    routing-neutral:
+                    <pre><code class="language-python">delta = -gamma * torch.sign(counts - target)
+delta = delta - delta.mean()          # zero-centre: no common-mode drift
+m.e_score_correction_bias.add_(delta.to(m.e_score_correction_bias.dtype))</code></pre>
+                </li>
+            </ul>
+            <p>
+                <strong>Raising the balancing step size didn&rsquo;t fix imbalence:</strong>
+                Tried at 2&times; the value causing the router to collapse to the
+                ceiling within one step. The sign update never
+                converges, it random-walks with step size gamma, so a bigger
+                step means a <em>bigger</em> oscillation amplitude, not better balance.
+                Sustained imbalance is a router problem, not a dispatcher problem. A related
+                attempt to fix it by lowering the dispatch capacity threshold also made things
+                worse (higher VRAM, no balance improvement) and was reverted.
+            </p>
+            <p>
+                <strong>Collapse during warmup:</strong> With a short LR
+                ramp the router collapses onto a handful of experts within ~20 steps and pins
+                at the ceiling, leaving ~90% of the model dead. Warmup is specified as a
+                <em>fraction</em> of total steps, so shortening a run for a smoke test
+                silently shortens warmup too. Dropping <code>max_steps</code> from 100k to
+                2.2k took warmup from ~1000 steps to 22 and collapsed a real run, not just the
+                smoke test. Fixed by making warmup fraction and not step count.
+            </p>
+            <p>
+                <strong>Misleading monitoring metric:</strong> As covered
+                above, <code>max/mean</code> of the worst layer conflates two states
+                that look identical (9.9&ndash;10.0) but mean opposite things. This one
+                doesn&rsquo;t have a training fix. It has a pipeline fix,
+                <code>other/probe_moe_load.py</code> and
+                <code>other/probe_moe_specialisation.py</code> now exist because the scalar
+                dashboard number wasn&rsquo;t trustworthy on its own, and a pipeline that
+                can&rsquo;t tell you when it&rsquo;s actually broken isn&rsquo;t finished yet.
+            </p>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>Limitations</h2>
+            <p>
+                Altough the entire pipeline works there&rsquo;s some limitations I faced
+                with respect to the training run I conducted to make the test ~1.3B model:
+            </p>
+            <ul>
+                <li>
+                    <strong>Undertrained:</strong> 4.601B tokens against a
+                    Chinchilla-optimal ~25B for this size, about 18%. Facts are
+                    unreliable. This is a token-budget fact (Wikipedia caps at 4.6B, one
+                    epoch, no repetition), not a data-quality one.
+                </li>
+                <li>
+                    <strong>Wikipedia only:</strong> No code, conversation, or diverse web
+                    text, which is narrow for a base model.
+                </li>
+                <li>
+                    <strong>Expert sparsity 10% vs. K3&rsquo;s 1.8%:</strong> This was forced by the
+                    smaller expert count, not chosen.
+                </li>
+                <li>
+                    <strong>Quantile Balancing replaced:</strong> K3&rsquo;s actual
+                    load-balancing method is absent from the released inference code and
+                    described only qualitatively. The DeepSeek-style sign update substituted
+                    here random-walks and never converges.
+                </li>
+                <li><strong>Text-only:</strong> MoonViT-V2 (401M) is dropped.</li>
+                <li>
+                    <strong>bf16, not MXFP4/MXFP8:</strong> SDPA, not FlashAttention-2
+                    (numerically equivalent, different kernel). MTP enabled where the
+                    released config ships it off.
+                </li>
+                <li><strong>No instruction tuning:</strong> This is a base model.</li>
+                <li>
+                    <strong>Mac MPS bf16 is currently broken:</strong> (dtype mismatch in
+                    <code>fla_shim</code>&rsquo;s conv1d); float32 works at 1.7 tok/s.
+                </li>
+            </ul>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>Future Work</h2>
+            <p>
+                The pipeline is at a usable state. Future work has been proposed as steps to
+                train a better test model.
+            </p>
+            <p>
+                <strong>Finer experts:</strong> The clearest lesson
+                from the specialisation analysis is that granularity is nearly free at this
+                parameter count.
+            </p>
+            <table>
+                <tr><th></th><th>sparsity</th><th>total</th><th>active</th></tr>
+                <tr><td>v1</td><td>10.0%</td><td>1.27B</td><td>0.364B</td></tr>
+                <tr><td>v2, 160 experts, top-6, expert FFN 112</td><td><strong>3.8%</strong></td><td><strong>1.23B</strong></td><td>0.280B</td></tr>
+            </table>
+            <p>
+                Four times as many experts, each a quarter the size resulting in same total
+                parameters.
+                Sparsity moves from 10% toward K3&rsquo;s 1.8%, directly targeting the knob
+                that governs whether specialisation can sharpen in the shallow layers.
+                <code>first_k_dense_replace</code> moves from 1 to 3, since the first three
+                MoE layers measurably do no routing in v1, so they shouldn&rsquo;t pay for
+                experts.
+            </p>
+            <p>
+                <strong>More and better data:</strong> Wikipedia caps at 4.6B tokens. v2
+                of the model can be trained on <strong>FineWeb-Edu</strong>, targeting
+                <strong>25B tokens &asymp; Chinchilla-optimal</strong>.
+            </p>
+            <p>
+                <strong>Pipeline instrumentation, not just model tuning:</strong>
+                <code>moe_imb</code> is retired in favor of routing entropy and dead-expert
+                count as the primary dashboard signals. The v1 run generated several
+                false alarms and one actively harmful &ldquo;fix&rdquo; because the wrong
+                number was being watched. That is a permanent pipeline improvement,
+                independent of which model gets trained next.
+            </p>
+            <p>
+                <strong>Quantile Balancing implementation:</strong> It would remove the
+                largest remaining deviation from K3, if the training-side procedure can be
+                reconstructed faithfully. It&rsquo;s currently described only
+                qualitatively in the paper/blog.
+            </p>
+            <p>
+                If the granularity hypothesis is right, v2 of the trained model should show
+                specialisation reaching the early layers and materially lower perplexity. If
+                it&rsquo;s wrong, if 3.8% sparsity at 160 experts still doesn&rsquo;t specialise
+                in layers 0&ndash;2. That would let us infer that something about the
+                minimum viable expert count for fine-grained MoE, learned
+                from a pipeline built to measure it properly rather than assume it.
+            </p>
+            <p>I would&rsquo;ve loved to train v2 myself but I&rsquo;m out of credits on runpod.io.</p>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>Try It</h2>
+            <pre><code class="language-bash">git clone https://github.com/ArneshBanerjee/Kimi-K3-for-All
+cd Kimi-K3-for-All
+pip install torch transformers==4.57.1 safetensors tiktoken blobfile einops numpy
+# download the weights from the Hugging Face repo into checkpoints/hf/
+
+python inference/generate.py -p "The history of computing began"</code></pre>
+            <p>
+                It picks its own backend: real <code>fla</code> Triton kernels on CUDA, and a
+                pure-PyTorch KDA implementation on Mac/CPU where Triton is unavailable. Both
+                were verified to produce identical text from the same checkpoint.
+            </p>
+            <p>To run the pipeline yourself, from scratch:</p>
+            <pre><code class="language-bash">python training/prepare_data.py     # ~13 min: download + tokenize Wikipedia
+./training/launch_training.sh       # the full run</code></pre>
+            <p>
+                Paths live in <code>paths.conf</code>, so point <code>DATA_DIR</code> and
+                <code>CKPT_DIR</code> wherever you like.
+            </p>
+
+            <div class="divider" aria-hidden="true">* * *</div>
+
+            <h2>Credits</h2>
+            <p>
+                The architecture is <strong>Moonshot AI&rsquo;s</strong>.
+                <code>kimi_k3/kimi_original/</code> is their released code, redistributed
+                unmodified under the Kimi K3 License (MLA and MoE gating adapted from
+                DeepSeek-V3 under Apache 2.0). All credit for the design belongs to them; this
+                project only built the training pipeline they didn&rsquo;t release, at a size
+                that fits on a laptop.
+            </p>
+            <ul>
+                <li>Model: <a href="https://huggingface.co/moonshotai/Kimi-K3">huggingface.co/moonshotai/Kimi-K3</a></li>
+                <li>Paper: <a href="https://arxiv.org/abs/2607.24653">arxiv.org/abs/2607.24653</a></li>
+                <li>Blog: <a href="https://www.kimi.com/blog/kimi-k3">kimi.com/blog/kimi-k3</a></li>
+                <li>Article (this helped me a lot): <a href="https://x.com/waterloo_intern/status/2081762065392541951">x.com/waterloo_intern/status/2081762065392541951</a></li>
+            </ul>
+            <p>
+                Training data:
+                <a href="https://huggingface.co/datasets/wikimedia/wikipedia">wikimedia/wikipedia</a>
+                <code>20231101.en</code>, CC BY-SA 3.0 / GFDL.
+            </p>
+            <p>
+                Code:
+                <a href="https://github.com/ArneshBanerjee/Kimi-K3-for-All">github.com/ArneshBanerjee/Kimi-K3-for-All</a>
+                &middot; Weights:
+                <a href="https://huggingface.co/ArneshBanerjee/Kimi-K3-for-All">huggingface.co/ArneshBanerjee/Kimi-K3-for-All</a>
+                <br />
+                Author:
+                <a href="https://arneshbanerjee.dev/">arneshbanerjee.dev</a>
+                &middot; Contact:
+                <span
+                    class="email-copy"
+                    data-email="arneshbanerjee24@gmail.com"
+                    role="button"
+                    tabindex="0"
+                    >arneshbanerjee24 [at] gmail [dot] com</span
+                >
+            </p>
+        </article>
+
+                <section class="discuss" id="comments" aria-labelledby="h-comments">
+                    <div class="sec-head"><h2 id="h-comments">Comments</h2></div>
+                    <p>Sign in with GitHub, Google or Discord to leave a comment.</p>
+                    <div id="comments-thread">
+                        <div id="cm-auth"><p class="meta">Loading comments&hellip;</p></div>
+                        <form id="cm-form" hidden>
+                            <textarea id="cm-message" rows="3" maxlength="500" placeholder="Leave a comment (500 characters at most)" required></textarea>
+                            <button type="submit" class="gb-btn gb-btn-primary">Post comment</button>
+                        </form>
+                        <div id="cm-entries"></div>
+                    </div>
+                </section>
+
+                <footer class="post-end">
+                    <a href="/">&larr; Arnesh Banerjee</a>
+                    <a href="/#writing">More writing</a>
+                </footer>
+            </main>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+        <script defer src="/site.js"></script>
+        <script defer src="/blog.js"></script>
+        <script defer src="/fx.js"></script>
+    </body>
+</html>
